@@ -17,7 +17,7 @@
 | `templates/pandoc/` | Pandocの変換設定 |
 | `templates/msword/` | 生成するWordテンプレート（追跡対象外） |
 | `papers/` | コンテナ内の論文・共有bib。ホスト実体は`.env`で指定 |
-| `figures/` | draw.io・PlantUML・Mermaid・Pythonの図ソースと出力（追跡対象外） |
+| `figures/` | 図ソースと出力の既定の置き場（追跡対象外）。`FIGURES_DIR`で外部へ変更できる |
 | `config/` | LLM設定例。実設定は追跡対象外 |
 | `tests/` | Python処理・CLI・Task配線のテスト |
 | `scripts/` | 論文生成の結合検証 |
@@ -32,7 +32,8 @@ compile・lint・review・templatesは、ホストCLIがComposeへ引き渡し�
 `DRAFTER_IN_CONTAINER=1`で再転送を防ぐ。この値はコンテナイメージで設定する。
 
 Composeは論文を`/workspace/papers`、共有bibを`/workspace/papers/bib`、
-フォントを`/usr/share/fonts/ms-fonts`へマウントする。bibとフォントは読み取り専用。
+図を`/workspace/figures`、フォントを`/usr/share/fonts/ms-fonts`へマウントする。
+bibとフォントは読み取り専用。図は書き込み可で、`FIGURES_DIR`未設定なら`./figures`を使う。
 ホストのuv環境とコンテナの`/opt/drafter-venv`は分離する。
 
 依存とCLIエントリポイントはイメージに導入し、実行時のソースはバインドマウントから読む。

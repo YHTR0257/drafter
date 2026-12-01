@@ -24,7 +24,7 @@ task create:paper paper='日本語の 論文名'
 ### STEP 1: 章を書く
 
 `sections/*.tex`を編集する。共有文献は`BIB_DIR`の`*.bib`を参照する。
-図は[図の生成](figures.md)で`figures/`へ出力し、`\includegraphics`で参照する。
+図は[図の生成](figures.md)で`FIGURES_DIR`（既定は`figures/`）へ出力し、`\includegraphics`で参照する。
 概念図（draw.io／PlantUML）の作成手順はskill `draw-diagram`にある。
 
 ### STEP 2: lintを実行する
@@ -94,7 +94,7 @@ task review paper='日本語の 論文名'
 | PDF | `compile:pdf` | `dist/main.pdf` |
 | DOCX | `compile:docx` | `dist/main.docx` |
 | 校閲 | `review` | `dist/review-report.md` |
-| 図 | `generate:fig` | `figures/`配下の指定先 |
+| 図 | `generate:fig` | `FIGURES_DIR`配下の指定先 |
 | Wordテンプレート | `compile:templates` | `templates/msword/` |
 
 一覧は`task --list`、変数は`task help`で確認できる。

@@ -140,7 +140,7 @@ Taskの引数転送は`tests/test_taskfile.py`で実CLIを使わず検査する�
 `importlib`でスクリプトを読み込む。
 `scripts/verify-compose.sh`は一時ディレクトリの論文をTaskで作成・検査・出力し、
 PDF／DOCXの3体裁、日本語・空白入りパス、ホスト所有権、任意UID、
-bib・フォントの読み取り専用マウントを確認する（`FONTS_DIR`が必要）。実論文には触れない。
+bib・フォントの読み取り専用マウントと図のマウントを確認する（`FONTS_DIR`が必要）。実論文には触れない。
 `TASK_BIN`にgo-taskの実行ファイルを指定できる。未導入時はTaskのテストだけスキップする。
 
 ```

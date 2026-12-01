@@ -23,11 +23,12 @@ draw.io Desktop 27.0.2以降はページ番号が1始まり。drafterは自動�
 PNG出力はPPTX等に貼る用途を想定し、draw.ioは3倍、PlantUMLは300dpiで書き出す。
 WSL・Linuxでの動作は未検証。
 
-`figures/`は`.gitignore`の対象で、図のソースと出力はコミットされない（ローカルのみ）。
+図の置き場は`.env`の`FIGURES_DIR`で指定する（省略時は`<リポジトリ>/figures`）。
+リポジトリ内の`figures/`は`.gitignore`の対象で、図のソースと出力はコミットされない（ローカルのみ）。
 
 ### STEP 2: 出力名をソースに設定する
 
-入力は`figures/`配下に置く。Taskには入力パスだけを指定する。
+入力は`FIGURES_DIR`（既定は`figures/`）配下に置く。Taskには入力パスだけを指定する。
 出力先はソースファイルのディレクトリからの相対パスで、SVG／PNG／PDFを指定する。
 
 draw.ioは何も選択していない状態でDiagramのEdit Dataを開き、`output`を追加する。
@@ -69,4 +70,4 @@ task generate:fig:plantuml path=figures/model/model.puml
 直接実行は`uv run --script tools/go-task/generate/generate.py --path <path>`。
 拡張子で自動判別し、`--mode`で明示指定できる。PlantUMLの出力指定は単一行コメントに書く。
 Pythonはソースのディレクトリを作業ディレクトリとして実行する。
-draw.io／Mermaid／PlantUMLの出力は`figures/`配下に限定する。
+draw.io／Mermaid／PlantUMLの出力は`FIGURES_DIR`配下に限定する。

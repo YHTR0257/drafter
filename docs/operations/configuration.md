@@ -15,9 +15,12 @@
 | `PAPERS_DIR` | 論文ディレクトリ群の親。`/workspace/papers`へマウント | `/Users/me/papers` |
 | `BIB_DIR` | 共有`*.bib`。`/workspace/papers/bib`へ読み取り専用でマウント | `/Users/me/papers/bib` |
 | `FONTS_DIR` | フォント。`/usr/share/fonts/ms-fonts`へ読み取り専用でマウント | `/Users/me/fonts` |
+| `FIGURES_DIR` | 図の置き場。`/workspace/figures`へ書き込み可でマウント。省略時は`./figures` | `/Users/me/figures` |
 | `HOST_UID`／`HOST_GID` | 出力ファイルの所有者。`task`は自動検出する | `501`／`20` |
 
 `main.tex`は`Path=/usr/share/fonts/ms-fonts/`でフォントを参照する。
+図は`\graphicspath`や`\includegraphics`から`/workspace/figures`として参照できる。
+`FIGURES_DIR`はsymlinkでなくフォルダで指定する（コンテナ内ではホストの絶対パスが存在せず、リンクが切れるため）。
 WSLのパス指定は[セットアップ](setup.md)を参照。
 
 | フォント | 使う場所 |

@@ -5,7 +5,7 @@ description: 論文用の概念図をdraw.ioまたはPlantUMLで作成し、`tas
 
 # /draw-diagram — 概念図の作成規約
 
-ソースは `figures/<図名>/` に置く（`figures/` は `.gitignore` 対象で、コミットされない）。
+ソースは `FIGURES_DIR`（`.env`。省略時は `figures/`）の `<図名>/` に置く（既定の `figures/` は `.gitignore` 対象で、コミットされない）。
 出力名はソース内に書き、Taskには入力パスだけを渡す。
 詳細は `docs/operations/figures.md`。
 
@@ -25,7 +25,7 @@ description: 論文用の概念図をdraw.ioまたはPlantUMLで作成し、`tas
 
 ## 3. 作成する
 
-- 出力名の指定は1ファイルにつき固定の書式で行う。出力先は `figures/` 配下のSVG／PNG／PDFのみ。
+- 出力名の指定は1ファイルにつき固定の書式で行う。出力先は `FIGURES_DIR` 配下のSVG／PNG／PDFのみ。
   - PlantUML: 先頭付近に単一行 `' output: 図名.svg`。
   - draw.io: ページの空白をクリックし、Edit Dataで `output` を追加する。複数ページは各ページに別名を指定する。
 - 日本語を含む図は、フォントを指定する（PlantUMLは `skinparam defaultFontName "Hiragino Sans"` など、環境にあるフォント）。
@@ -44,7 +44,7 @@ task generate:fig path=figures/<図名>/<ソース>
 
 ## 5. 完了前の確認
 
-- [ ] ソースと出力が `figures/` 配下にある
+- [ ] ソースと出力が `FIGURES_DIR`（既定は `figures/`）配下にある
 - [ ] 出力名がソース内に1つだけ指定されている
 - [ ] 日本語が正しく出力されている
 - [ ] 掲載先に合う形式・解像度である

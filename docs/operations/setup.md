@@ -74,13 +74,14 @@ macOSでbrewがない場合は[Homebrew](https://brew.sh/)を事前導入する�
 | `PAPERS_DIR` | 論文ディレクトリ群の親 |
 | `BIB_DIR` | 共有BibTeXファイル群 |
 | `FONTS_DIR` | `times.ttf`・`msmincho.ttc`・`msgothic.ttc`を含むフォントのディレクトリ |
+| `FIGURES_DIR` | 図のソースと出力のディレクトリ。既定は`<リポジトリ>/figures` |
 
 macOS・Linuxは絶対パス、WSLは`C:\Users\name\Documents\papers`などのWindowsパスも入力できる。
 WSLのWindowsパスは`wslpath -u`で変換し、存在確認後に`.env`へ保存する。
 日本語・空白入りパスに対応する。存在しないディレクトリは作成前に確認する。
 既存`.env`は変更するか確認し、変更時も他の設定キーを保持する。
 
-確認事項: `.env`に3つのパスがあり、フォント・bibの実体を参照していること。
+確認事項: `.env`に4つのパスがあり、フォント・bib・図の実体を参照していること。
 `FONTS_DIR`の既定値は、`.env`の既存値、なければWSLの`/mnt/c/Windows/Fonts`（存在する場合）。
 必要なフォント（`times.ttf`・`msmincho.ttc`・`msgothic.ttc`）が`FONTS_DIR`にない場合は、
 ファイル名を挙げて警告する（setupは継続）。macOS・Linuxではフォントを利用者が用意する。

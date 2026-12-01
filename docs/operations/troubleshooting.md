@@ -73,10 +73,13 @@
   - 原因: ページに`output`がない。Edit Dataで`output`を追加する。
 - `Error: Set exactly one '' output: filename.svg' comment.`
   - 原因: PlantUMLの出力指定が0個か複数。単一行コメントを1つだけ書く。
-- `Error: output must be an SVG, PNG or PDF path under figures/.`
-  - 原因: 出力が`figures/`外か、拡張子が違う。`figures/`配下のSVG／PNG／PDFにする。
-- `Error: Specify an existing source file under figures/.`
-  - 原因: 入力が`figures/`外か、存在しない。`figures/`配下のファイルを渡す。
+- `Error: output must be an SVG, PNG or PDF path under <図のルート>.`
+  - 原因: 出力が図のルート（`FIGURES_DIR`、省略時は`<リポジトリ>/figures`）の外か、拡張子が違う。
+    ルート配下のSVG／PNG／PDFにする。
+- `Error: Specify an existing source file under <図のルート>.`
+  - 原因: 入力が図のルートの外か、存在しない。ルート配下のファイルを渡す。
+- `Error: FIGURES_DIR must be an absolute path.`
+  - 原因: `.env`の`FIGURES_DIR`が相対パス。絶対パスにする。
 - `Error: plantuml not found. Install PlantUML (see docs/operations/figures.md).`
   - 原因: `plantuml`が未導入。[セットアップ](setup.md)の導入表に従う。
 - `Error: mmdc not found. Install Mermaid CLI (see docs/operations/figures.md).`

@@ -57,6 +57,7 @@ description: リポジトリのドキュメント（構成・運用・データ�
 - **構成**（`architecture/`）と**運用**（`operations/`）は別フォルダにする。1ファイルに異なる粒度（設計とコマンド）を同居させない。
 - 各componentの `modules.md` にモジュール構成図と依存関係表を載せる。図は同じcomponentの `diagrams/modules.drawio` と `diagrams/modules.svg` に置く。
 - 矢印は依存元から依存先へ向け、呼び出し・型/スキーマ参照・コード生成・通信・設定参照などの関係をラベルで示す。実行時と生成/初期化時を区別し、根拠となるソースや設定へリンクする。未実装は計画と明記する。
+- 詳細仕様は `docs/SPEC.md` に置く。リポジトリ直下には `README.md`・`AGENTS.md` 等の入口のみ置く。
 - 移動・削除したらリンク元と索引（各 `README.md`、`docs/README.md`）を更新する。
 
 例:

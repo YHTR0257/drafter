@@ -37,6 +37,6 @@ task compile:pdf paper='日本語の 論文名'
 - [リポジトリ構成](docs/architecture/overview.md)
 - [Taskの配線・変数](tools/go-task/README.md)
 - [Makeからの移行](docs/operations/migration.md)
-- [詳細仕様](SPEC.md)
+- [詳細仕様](docs/SPEC.md)
 
 `.tex`・`.pdf`・`.png`、論文・フォント・生成物はコミット対象外。

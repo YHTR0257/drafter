@@ -32,4 +32,6 @@ Composeは論文を`/workspace/papers`、共有bibを`/workspace/papers/bib`、
 フォントを`/usr/share/fonts/ms-fonts`へマウントする。bibとフォントは読み取り専用。
 ホストのuv環境とコンテナの`/opt/drafter-venv`は分離する。
 
-旧開発環境設定の撤去、VS Code／chktexの統合は今後整備する。
+依存とCLIエントリポイントはイメージに導入し、実行時のソースはバインドマウントから読む。
+`.dockerignore`は依存メタデータと`src/`だけを許可する。
+結合検証は`scripts/verify-compose.sh`（[SPEC](../SPEC.md)）。

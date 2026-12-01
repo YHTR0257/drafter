@@ -75,4 +75,4 @@ Hooks enforce (defined in `prek.toml`):
 ## 詳細仕様
 
 構成（`src/drafter/` の各パッケージ、`papers/`・`templates/`・`config/`・フォント）、テスト方針、
-制約は [SPEC.md](SPEC.md) を参照。実装や構成を変更したら SPEC.md も更新すること。
+制約は [docs/SPEC.md](docs/SPEC.md) を参照。実装や構成を変更したら docs/SPEC.md も更新すること。

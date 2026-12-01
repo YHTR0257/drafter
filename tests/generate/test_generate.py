@@ -1,7 +1,10 @@
-"""Output names come from source files, not Task arguments."""
+"""Figure script (tools/go-task/generate/generate.py): output names come from the sources."""
 
-import subprocess
 import base64
+import importlib.util
+import subprocess
+import sys
+import unicodedata
 import zlib
 from pathlib import Path
 from unittest.mock import Mock
@@ -10,7 +13,12 @@ from urllib.parse import quote
 import click
 import pytest
 
-from drafter import figures
+SCRIPT = Path(__file__).resolve().parents[2] / "tools/go-task/generate/generate.py"
+_spec = importlib.util.spec_from_file_location("drafter_generate_script", SCRIPT)
+assert _spec is not None and _spec.loader is not None
+figures = importlib.util.module_from_spec(_spec)
+sys.modules[_spec.name] = figures
+_spec.loader.exec_module(figures)
 
 
 @pytest.mark.parametrize("compressed", [False, True])
@@ -135,3 +143,18 @@ def test_drawio_page_base_not_installed(monkeypatch: pytest.MonkeyPatch) -> None
     monkeypatch.setattr(subprocess, "run", Mock(side_effect=FileNotFoundError("drawio")))
     with pytest.raises(click.ClickException, match="drawio not found"):
         figures.drawio_page_base()
+
+
+def test_accepts_paths_with_different_unicode_normalization(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    nfc = tmp_path / "図" / "ぱ"
+    directory = nfc / "figures"
+    directory.mkdir(parents=True)
+    source = directory / "model.puml"
+    source.write_text("' output: model.svg\n@startuml\nA -> B\n@enduml\n")
+    root_nfd = Path(unicodedata.normalize("NFD", str(nfc)))
+    command = Mock(return_value=Mock(returncode=0))
+    monkeypatch.setattr(subprocess, "run", command)
+    figures.render(None, source, root_nfd)
+    assert command.call_args.args[0][0] == "plantuml"

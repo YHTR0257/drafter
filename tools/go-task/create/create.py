@@ -1,10 +1,19 @@
-"""Host-side paper creation."""
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.12"
+# dependencies = ["click", "python-dotenv"]
+# ///
+"""Host-side paper creation (run by `task create:paper`; no drafter package needed)."""
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 import click
+from dotenv import load_dotenv
+
+ROOT = Path(__file__).resolve().parents[3]
 
 SECTIONS = ("introduction", "method", "result", "discussion", "conclusion")
 PAPER_HEADER = r"""\documentclass{jlreq}
@@ -50,3 +59,15 @@ def create_paper(papers_dir: Path, paper: str) -> None:
         "main_tex: main.tex\nformat: article\n", encoding="utf-8"
     )
     click.echo(f"Created: {destination}")
+
+
+@click.command()
+@click.option("--paper", required=True, help="Paper directory name (Japanese/spaces supported).")
+def main(paper: str) -> None:
+    """Create a new paper skeleton without overwriting existing paths."""
+    load_dotenv(ROOT / ".env", override=False, interpolate=False)
+    create_paper(Path(os.getenv("PAPERS_DIR", str(ROOT / "papers"))), paper)
+
+
+if __name__ == "__main__":
+    main()

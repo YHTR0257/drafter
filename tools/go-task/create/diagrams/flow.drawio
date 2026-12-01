@@ -7,7 +7,7 @@
         <mxCell id="node-0" value="新規作成タスクを実行する" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontColor=#000000;fontSize=15;" vertex="1" parent="1">
           <mxGeometry as="geometry" x="60" y="30" width="230" height="80" />
         </mxCell>
-        <mxCell id="node-1" value="ホストCLIを呼び出す" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontColor=#000000;fontSize=15;" vertex="1" parent="1">
+        <mxCell id="node-1" value="スクリプトを呼び出す" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontColor=#000000;fontSize=15;" vertex="1" parent="1">
           <mxGeometry as="geometry" x="60" y="160" width="230" height="80" />
         </mxCell>
         <mxCell id="node-2" value="論文名と保存先を確認する" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontColor=#000000;fontSize=15;" vertex="1" parent="1">

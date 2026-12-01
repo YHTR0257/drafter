@@ -28,13 +28,6 @@ ROOT = Path(__file__).resolve().parents[1]
         ),
         ("lint", ["paper=sample"], ["lint", "--paper", "sample"]),
         ("review", ["paper=sample"], ["review", "--paper", "sample"]),
-        ("create:paper", ["paper=新規論文"], ["create-paper", "--paper", "新規論文"]),
-        ("generate:fig", ["path=figures/図.mmd"], ["generate-figure", "--path", "figures/図.mmd"]),
-        (
-            "generate:fig:plantuml",
-            ["path=figures/図.puml"],
-            ["generate-figure", "--path", "figures/図.puml", "--mode", "plantuml"],
-        ),
     ],
 )
 def test_routes(tmp_path: Path, task: str, options: list[str], expected: list[str]) -> None:
@@ -56,11 +49,28 @@ def test_routes(tmp_path: Path, task: str, options: list[str], expected: list[st
 
 
 @pytest.mark.parametrize(
-    ("options", "expected"),
-    [([], []), (["os=macos"], ["--os", "macos"]), (["os=wsl"], ["--os", "wsl"])],
+    ("task", "options", "script", "expected"),
+    [
+        ("setup", [], "setup/setup.py", []),
+        ("setup", ["os=macos"], "setup/setup.py", ["--os", "macos"]),
+        ("setup", ["os=wsl"], "setup/setup.py", ["--os", "wsl"]),
+        ("create:paper", ["paper=新規 論文"], "create/create.py", ["--paper", "新規 論文"]),
+        (
+            "generate:fig",
+            ["path=figures/図 1.mmd"],
+            "generate/generate.py",
+            ["--path", "figures/図 1.mmd"],
+        ),
+        (
+            "generate:fig:plantuml",
+            ["path=figures/図.puml"],
+            "generate/generate.py",
+            ["--path", "figures/図.puml", "--mode", "plantuml"],
+        ),
+    ],
 )
-def test_setup_runs_script_from_any_path(
-    tmp_path: Path, options: list[str], expected: list[str]
+def test_script_tasks_run_from_any_path(
+    tmp_path: Path, task: str, options: list[str], script: str, expected: list[str]
 ) -> None:
     project = tmp_path / "日本語の 作業場"
     project.mkdir()
@@ -70,7 +80,7 @@ def test_setup_runs_script_from_any_path(
     stub.write_text("#!/usr/bin/env python3\nimport json, sys\nprint(json.dumps(sys.argv[1:]))\n")
     stub.chmod(0o755)
     result = subprocess.run(
-        [str(TASK_BIN), "setup", *options],
+        [str(TASK_BIN), task, *options],
         cwd=project,
         env={**os.environ, "PATH": f"{tmp_path}:{os.environ['PATH']}"},
         text=True,
@@ -78,9 +88,9 @@ def test_setup_runs_script_from_any_path(
         timeout=30,
     )
     assert result.returncode == 0, result.stderr
-    run, flag, script, *rest = json.loads(result.stdout)
+    run, flag, path, *rest = json.loads(result.stdout)
     assert (run, flag) == ("run", "--script")
-    assert Path(script).resolve() == (project / "tools/go-task/setup/setup.py").resolve()
+    assert Path(path).resolve() == (project / "tools/go-task" / script).resolve()
     assert rest == expected
 
 

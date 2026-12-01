@@ -8,9 +8,9 @@
 
 | モジュール | 責務 | 主な依存 |
 |---|---|---|
-| `cli.py` | 公開コマンド、Compose転送、論文別設定の解決 | workspace・figures・各pipeline |
-| `workspace.py` | 論文ひな型生成（`create-paper`） | Click |
-| `figures.py` | 拡張子でモードを判別し、ソースの出力指定を読んで図生成ツールを起動。PNGは高解像度 | drawio・plantuml・mmdc・uv |
+| `cli.py` | 公開コマンド（compile・lint・review・templates）、Compose転送、論文別設定の解決 | 各pipeline |
+| `create.py` | ホスト側の単独スクリプト。論文ひな型生成 | Click・dotenv |
+| `generate.py` | ホスト側の単独スクリプト。拡張子でモードを判別し、ソースの出力指定で図生成ツールを起動 | Click・drawio・plantuml・mmdc・uv |
 | `setup.py` | ホスト側の単独スクリプト。OS判定、ツール導入、フォント検証、`.env`設定 | Click・dotenv |
 | `linter/` | TeX整形とPandoc互換検査 | formatter・common |
 | `formatter/` | 空白・空行・和文約物の正規化 | common |
@@ -18,8 +18,12 @@
 | `reviewer/` | 分割・ルール適用・LLM校閲・レポート生成 | common・OpenAI互換API |
 | `common/` | TeX解析とLLM設定 | YAML・環境変数 |
 
-[`setup.py`](../../../tools/go-task/setup/setup.py)は`src/drafter/`の外にあり、CLIを経由せず
-`task setup`が`uv run --script`で直接実行する（`drafter`パッケージに依存しない）。
+`create.py`・`generate.py`・`setup.py`は`tools/go-task/<グループ>/`にある
+（[create](../../../tools/go-task/create/create.py)、
+[generate](../../../tools/go-task/generate/generate.py)、
+[setup](../../../tools/go-task/setup/setup.py)）。
+CLIを経由せず各Taskが`uv run --script`で直接実行する（`drafter`パッケージに依存しない）。
+`src/drafter/`にはコンテナ内の論文処理だけを置く。
 依存方向は呼び出し元から呼び出し先。PDF生成のlatexmk呼び出しはCLIが担当する。
 既存の`python -m drafter.<module>.pipeline`も直接起動できる。
 

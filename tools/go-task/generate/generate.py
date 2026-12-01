@@ -1,10 +1,16 @@
-"""Render figures; output names belong to each source file."""
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.12"
+# dependencies = ["click"]
+# ///
+"""Host-side figure generation (run by `task generate:fig*`; no drafter package needed)."""
 
 from __future__ import annotations
 
 import base64
 import re
 import subprocess
+import unicodedata
 import xml.etree.ElementTree as ET
 import zlib
 from pathlib import Path
@@ -12,10 +18,21 @@ from urllib.parse import unquote
 
 import click
 
+ROOT = Path(__file__).resolve().parents[3]
+
+
+def is_inside(path: Path, parent: Path) -> bool:
+    """is_relative_to that ignores Unicode normalization (macOS cwd is NFD, Task paths NFC)."""
+
+    def nfc(value: Path) -> Path:
+        return Path(unicodedata.normalize("NFC", str(value)))
+
+    return nfc(path).is_relative_to(nfc(parent))
+
 
 def output_path(source: Path, name: str, figures: Path) -> Path:
     output = (source.parent / name).resolve()
-    if not output.is_relative_to(figures) or output.suffix.lower() not in {".svg", ".png", ".pdf"}:
+    if not is_inside(output, figures) or output.suffix.lower() not in {".svg", ".png", ".pdf"}:
         raise click.ClickException("output must be an SVG, PNG or PDF path under figures/.")
     output.parent.mkdir(parents=True, exist_ok=True)
     return output
@@ -43,7 +60,7 @@ def drawio_page_base() -> int:
 def render(mode: str | None, path: Path, root: Path) -> None:
     source = path.resolve()
     figures = (root / "figures").resolve()
-    if not source.is_file() or not source.is_relative_to(figures):
+    if not source.is_file() or not is_inside(source, figures):
         raise click.ClickException("Specify an existing source file under figures/.")
     expected = {
         "drawio": {".drawio"},
@@ -149,3 +166,15 @@ def render(mode: str | None, path: Path, root: Path) -> None:
             raise click.ClickException(str(exc)) from exc
         if result.returncode:
             raise click.exceptions.Exit(result.returncode)
+
+
+@click.command()
+@click.option("--mode", type=click.Choice(["drawio", "mermaid", "plantuml", "python"]))
+@click.option("--path", required=True, type=click.Path(path_type=Path))
+def main(mode: str | None, path: Path) -> None:
+    """Generate a figure using the source's own output settings."""
+    render(mode, path, ROOT)
+
+
+if __name__ == "__main__":
+    main()

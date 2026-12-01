@@ -1,4 +1,4 @@
-"""Unified CLI settings, host dispatch and creation."""
+"""Public CLI settings and host dispatch."""
 
 import os
 from pathlib import Path
@@ -25,24 +25,6 @@ def repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.setenv("DRAFTER_IN_CONTAINER", "1")
     (tmp_path / "papers").mkdir()
     return tmp_path
-
-
-def test_japanese_creation_preserves_existing(repo: Path) -> None:
-    runner = CliRunner()
-    args = ["create-paper", "--paper", "日本語の 論文"]
-    assert runner.invoke(cli.main, args).exit_code == 0
-    paper = repo / "papers/日本語の 論文"
-    assert len(list((paper / "sections").glob("*.tex"))) == 5
-    assert (paper / "paper.yml").is_file() and (paper / ".latexmkrc").is_file()
-    original = (paper / "main.tex").read_bytes()
-    assert runner.invoke(cli.main, args).exit_code != 0
-    assert (paper / "main.tex").read_bytes() == original
-
-
-@pytest.mark.parametrize("name", ["..", "../outside", "a/b", "a\\b", "bad\nname"])
-def test_invalid_names(repo: Path, name: str) -> None:
-    assert CliRunner().invoke(cli.main, ["create-paper", "--paper", name]).exit_code != 0
-    assert not list((repo / "papers").iterdir())
 
 
 def test_host_dispatch(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:

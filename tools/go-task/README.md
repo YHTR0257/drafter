@@ -1,8 +1,10 @@
 # go-task
 
 [ルートTaskfile](../../Taskfile.yml)が機能別の定義を読み込む。
-処理本体は`uv run drafter <subcommand>`に集約し、Taskは引数と実行順を管理する。
-例外は`setup`で、`drafter`を経由せず[setup.py](setup/setup.py)を`uv run --script`で直接実行する。
+論文処理（compile・lint・review・templates）は`uv run drafter <subcommand>`に集約し、Taskは引数と実行順を管理する。
+ホスト側の`setup`・`create`・`generate`は、`drafter`を経由せず各グループの
+[setup.py](setup/setup.py)・[create.py](create/create.py)・[generate.py](generate/generate.py)を
+`uv run --script`で直接実行する。
 
 - [setup](setup/README.md)
 - [create](create/README.md)

@@ -40,8 +40,9 @@ uv --version
 uv run drafter --help
 ```
 
-確認事項: `create-paper`・`compile`などのサブコマンドが表示されること。
-`setup`は`drafter`のサブコマンドではなく、`tools/go-task/setup/setup.py`を`task setup`が実行する。
+確認事項: `compile`・`lint`・`review`・`templates`が表示されること。
+`setup`・`create`・`generate`は`drafter`のサブコマンドではなく、`tools/go-task/<グループ>/`の
+スクリプトを各Taskが実行する。
 
 ## Phase 2: OSとホストパス
 

@@ -1,6 +1,6 @@
 # 図の生成
 
-定義元: [図生成処理](../../src/drafter/figures.py)、
+定義元: [図生成処理](../../tools/go-task/generate/generate.py)、
 [Task定義](../../tools/go-task/generate/generate.yml)。
 
 ## Phase 1: ソースの準備
@@ -70,7 +70,7 @@ task generate:fig:plantuml path=figures/model/model.puml
 ```
 
 確認事項: ソース内の指定どおりにファイルが出力されること。
-直接実行は`uv run drafter generate-figure --path <path>`。
+直接実行は`uv run --script tools/go-task/generate/generate.py --path <path>`。
 拡張子で自動判別し、`--mode`で明示指定できる。PlantUMLの出力指定は単一行コメントに書く。
 Pythonはソースのディレクトリを作業ディレクトリとして実行する。
 draw.io／Mermaid／PlantUMLの出力は`figures/`配下に限定する。

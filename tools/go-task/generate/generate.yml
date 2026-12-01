@@ -29,7 +29,9 @@ tasks:
     internal: true
     requires:
       vars: [path]
+    vars:
+      SCRIPT: '{{.TASKFILE_DIR}}/generate.py'
     cmds:
       - >-
-        {{.DRAFTER}} generate-figure --path {{.path | shellQuote}}
+        uv run --script {{.SCRIPT | shellQuote}} --path {{.path | shellQuote}}
         {{if .mode}}--mode {{.mode}}{{end}}

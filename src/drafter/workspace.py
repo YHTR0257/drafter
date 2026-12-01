@@ -186,6 +186,9 @@ def check_fonts(fonts_dir: Path) -> list[str]:
     return missing
 
 
+DRAWIO_RELEASE_PREFIX = "https://github.com/jgraph/drawio-desktop/releases/download/"
+
+
 def drawio_deb_url(release: dict[str, object], machine: str) -> str | None:
     """Pick the .deb asset matching the CPU architecture from a GitHub release payload."""
     arch = {"x86_64": "amd64", "amd64": "amd64", "aarch64": "arm64", "arm64": "arm64"}.get(machine)
@@ -196,7 +199,9 @@ def drawio_deb_url(release: dict[str, object], machine: str) -> str | None:
         name = str(asset.get("name", "")) if isinstance(asset, dict) else ""
         if name.startswith(f"drawio-{arch}-") and name.endswith(".deb"):
             url = asset.get("browser_download_url")
-            return url if isinstance(url, str) and url.startswith("https://") else None
+            if isinstance(url, str) and url.startswith(DRAWIO_RELEASE_PREFIX):
+                return url
+            return None
     return None
 
 
@@ -210,15 +215,41 @@ def latest_drawio_release() -> dict[str, object]:
     return payload if isinstance(payload, dict) else {}
 
 
-def install_drawio_deb(root: Path) -> bool:
-    """Download and install the latest draw.io .deb. Return False to fall back to hints."""
+def version_tuple(text: str) -> tuple[int, ...] | None:
+    match = re.search(r"(\d+)\.(\d+)\.(\d+)", text)
+    return tuple(int(part) for part in match.groups()) if match else None
+
+
+def installed_drawio_version() -> tuple[int, ...] | None:
+    if shutil.which("drawio") is None:
+        return None
     try:
-        url = drawio_deb_url(latest_drawio_release(), platform.machine())
+        result = subprocess.run(
+            ["drawio", "--version"], capture_output=True, text=True, check=False, timeout=30
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return version_tuple(result.stdout)
+
+
+def install_drawio_deb(root: Path) -> bool:
+    """Download and install the latest draw.io .deb. Return False to fall back to hints.
+
+    Safe to run twice: nothing is installed when the installed version is already current.
+    """
+    try:
+        release = latest_drawio_release()
+        url = drawio_deb_url(release, platform.machine())
     except (OSError, ValueError):
-        url = None
+        release, url = {}, None
     if url is None:
         click.echo("Could not find a draw.io .deb for this machine.")
         return False
+    latest = version_tuple(str(release.get("tag_name", "")))
+    installed = installed_drawio_version()
+    if installed is not None and latest is not None and installed >= latest:
+        click.echo(f"draw.io {'.'.join(map(str, installed))} is already up to date.")
+        return True
     if not click.confirm(f"Install draw.io from {url} with apt?"):
         return False
     with tempfile.TemporaryDirectory(prefix="drafter-drawio-") as temporary:

@@ -315,18 +315,38 @@ def test_wsl_font_default_is_suggested(repo: Path, monkeypatch: pytest.MonkeyPat
     assert "lacks times.ttf" in result.output
 
 
+BASE = "https://github.com/jgraph/drawio-desktop/releases/download/v32.7.4/"
 RELEASE: dict[str, object] = {
     "assets": [
-        {"name": "drawio-amd64-32.7.4.deb", "browser_download_url": "https://x/amd64.deb"},
-        {"name": "drawio-arm64-32.7.4.deb", "browser_download_url": "https://x/arm64.deb"},
-        {"name": "drawio-x86_64-32.7.4.rpm", "browser_download_url": "https://x/x.rpm"},
+        {
+            "name": "drawio-amd64-32.7.4.deb",
+            "browser_download_url": BASE + "drawio-amd64-32.7.4.deb",
+        },
+        {
+            "name": "drawio-arm64-32.7.4.deb",
+            "browser_download_url": BASE + "drawio-arm64-32.7.4.deb",
+        },
+        {
+            "name": "drawio-x86_64-32.7.4.rpm",
+            "browser_download_url": BASE + "drawio-x86_64-32.7.4.rpm",
+        },
     ]
 }
 
 
 @pytest.mark.parametrize(
     ("machine", "url"),
-    [("x86_64", "https://x/amd64.deb"), ("aarch64", "https://x/arm64.deb"), ("riscv64", None)],
+    [
+        (
+            "x86_64",
+            BASE + "drawio-amd64-32.7.4.deb",
+        ),
+        (
+            "aarch64",
+            BASE + "drawio-arm64-32.7.4.deb",
+        ),
+        ("riscv64", None),
+    ],
 )
 def test_drawio_deb_url(machine: str, url: str | None) -> None:
     assert workspace.drawio_deb_url(RELEASE, machine) == url
@@ -347,7 +367,7 @@ def test_install_drawio_deb(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None
     monkeypatch.setattr(workspace, "run_setup_command", command)
     assert workspace.install_drawio_deb(repo)
     commands = [c.args[0] for c in command.call_args_list]
-    assert "https://x/amd64.deb" in commands[0]
+    assert BASE + "drawio-amd64-32.7.4.deb" in commands[0]
     assert commands[1][:4] == ["sudo", "apt", "install", "-y"]
 
 
@@ -362,3 +382,61 @@ def test_install_drawio_deb_falls_back_on_network_error(
     monkeypatch.setattr(workspace, "run_setup_command", command)
     assert not workspace.install_drawio_deb(repo)
     command.assert_not_called()
+
+
+def test_install_drawio_deb_skips_when_current(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    release: dict[str, object] = {"tag_name": "v32.7.4", "assets": RELEASE["assets"]}
+    monkeypatch.setattr(workspace, "latest_drawio_release", lambda: release)
+    monkeypatch.setattr(platform, "machine", lambda: "x86_64")
+    monkeypatch.setattr(workspace, "installed_drawio_version", lambda: (32, 7, 4))
+    command = Mock()
+    monkeypatch.setattr(workspace, "run_setup_command", command)
+    assert workspace.install_drawio_deb(tmp_path) is True
+    command.assert_not_called()
+
+
+def test_install_drawio_deb_installs_when_older(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    release: dict[str, object] = {"tag_name": "v32.7.4", "assets": RELEASE["assets"]}
+    monkeypatch.setattr(workspace, "latest_drawio_release", lambda: release)
+    monkeypatch.setattr(platform, "machine", lambda: "x86_64")
+    monkeypatch.setattr(workspace, "installed_drawio_version", lambda: (27, 0, 1))
+    monkeypatch.setattr(click, "confirm", lambda *_a, **_k: True)
+    command = Mock()
+    monkeypatch.setattr(workspace, "run_setup_command", command)
+    assert workspace.install_drawio_deb(tmp_path) is True
+    assert command.call_args_list[-1].args[0][:3] == ["sudo", "apt", "install"]
+
+
+def test_drawio_deb_url_rejects_foreign_host() -> None:
+    release: dict[str, object] = {
+        "assets": [
+            {
+                "name": "drawio-amd64-1.0.0.deb",
+                "browser_download_url": "https://example.com/drawio-amd64-1.0.0.deb",
+            }
+        ]
+    }
+    assert workspace.drawio_deb_url(release, "x86_64") is None
+
+
+def test_check_figure_tools_twice_installs_once(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    present: set[str] = set()
+    monkeypatch.setattr(shutil, "which", lambda name: f"/bin/{name}" if name in present else None)
+    monkeypatch.setattr(click, "confirm", lambda *_a, **_k: True)
+    calls: list[list[str]] = []
+
+    def fake_run(args: list[str], _root: Path) -> None:
+        calls.append(args)
+        present.add(args[-1])
+
+    monkeypatch.setattr(workspace, "run_setup_command", fake_run)
+    workspace.check_figure_tools("macos", tmp_path)
+    first = len(calls)
+    workspace.check_figure_tools("macos", tmp_path)
+    assert first >= 1 and len(calls) == first

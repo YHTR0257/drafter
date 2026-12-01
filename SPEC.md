@@ -9,8 +9,8 @@
 | パッケージ | 責務 |
 |---|---|
 | `cli.py` | 統一CLI `drafter`。go-taskの各タスクが呼ぶサブコマンドを定義 |
-| `workspace.py` | setupの前提確認、`.env`のパス設定、論文雛形の作成 |
-| `figures.py` | 図生成。drawio・mermaid・plantuml・pythonを拡張子で判別し、ソース内の出力指定で書き出す |
+| `workspace.py` | setupの前提確認と図生成ツールの検出（任意）、`.env`のパス設定、論文雛形の作成 |
+| `figures.py` | 図生成。拡張子でモードを判別し、ソース内の出力指定で書き出す。PNGは高解像度 |
 | `common/tex_parser.py` | `\input{}` 展開・セクション階層抽出・環境認識・トークン推定。linter/reviewer 共通基盤 |
 | `common/config.py` | `config/drafter.yaml` + 環境変数でLLM設定を管理（オプションC方式） |
 | `converter/pipeline.py` | LaTeX → DOCX。`\input{}` 展開 → 中間 .tex → Pandoc の2段変換 |

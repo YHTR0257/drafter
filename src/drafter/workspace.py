@@ -82,6 +82,29 @@ def setup_path(value: str, target_os: str) -> Path:
     return path.resolve()
 
 
+FIGURE_TOOL_HINTS = {
+    "macos": {
+        "drawio": "brew install --cask drawio",
+        "plantuml": "brew install plantuml",
+    },
+    "wsl": {
+        "drawio": "install the .deb from https://github.com/jgraph/drawio-desktop/releases"
+        " (needs WSLg)",
+        "plantuml": "sudo apt install plantuml",
+    },
+}
+
+
+def check_figure_tools(target_os: str) -> list[str]:
+    """Report missing optional figure tools; return their names."""
+    missing = [tool for tool in ("drawio", "plantuml") if shutil.which(tool) is None]
+    for tool in missing:
+        click.echo(f"Optional: {tool} not found. Install: {FIGURE_TOOL_HINTS[target_os][tool]}")
+    if "plantuml" not in missing and shutil.which("java") is None:
+        click.echo("Optional: java not found (required by plantuml).")
+    return missing
+
+
 def setup_workspace(root: Path, target_os: str) -> None:
     for tool in ("docker", "git", "uv"):
         if shutil.which(tool) is None:
@@ -150,4 +173,5 @@ def setup_workspace(root: Path, target_os: str) -> None:
         run_setup_command(["prek", "install"], root)
     if click.confirm("Build the Docker image now (task docker:build)?", default=False):
         run_setup_command(["task", "docker:build"], root)
+    check_figure_tools(target_os)
     click.echo("Setup steps finished. Run task help for commands.")

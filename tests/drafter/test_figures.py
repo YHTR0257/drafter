@@ -33,10 +33,11 @@ def test_drawio_global_output(
     source.write_text(f"<mxfile><diagram>{content}</diagram></mxfile>")
     command = Mock(return_value=Mock(returncode=0))
     monkeypatch.setattr(subprocess, "run", command)
+    monkeypatch.setattr(figures, "drawio_page_base", lambda: 1)
     figures.render("drawio", source, tmp_path)
     args = command.call_args.args[0]
     assert args[args.index("--output") + 1] == str(directory / "図.svg")
-    assert args[args.index("--page-index") + 1] == "0"
+    assert args[args.index("--page-index") + 1] == "1"
     assert "--svg-theme" in args
 
 
@@ -103,3 +104,28 @@ def test_missing_renderer_returns_error(tmp_path: Path, monkeypatch: pytest.Monk
     monkeypatch.setattr(subprocess, "run", command)
     with pytest.raises(click.ClickException, match="mmdc"):
         figures.render(None, source, tmp_path)
+
+
+@pytest.mark.parametrize(
+    ("stdout", "base"), [("32.7.4\n", 1), ("27.0.2\n", 1), ("27.0.1\n", 0), ("24.7.5\n", 0)]
+)
+def test_drawio_page_base(monkeypatch: pytest.MonkeyPatch, stdout: str, base: int) -> None:
+    monkeypatch.setattr(subprocess, "run", Mock(return_value=Mock(returncode=0, stdout=stdout)))
+    assert figures.drawio_page_base() == base
+
+
+def test_drawio_page_base_unreadable(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(subprocess, "run", Mock(return_value=Mock(returncode=0, stdout="")))
+    with pytest.raises(click.ClickException):
+        figures.drawio_page_base()
+
+
+def test_png_output_uses_high_resolution(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    directory = tmp_path / "figures"
+    directory.mkdir()
+    source = directory / "model.puml"
+    source.write_text("' output: model.png\n@startuml\nA -> B\n@enduml\n")
+    command = Mock(return_value=Mock(returncode=0))
+    monkeypatch.setattr(subprocess, "run", command)
+    figures.render(None, source, tmp_path)
+    assert "-Sdpi=300" in command.call_args.args[0]

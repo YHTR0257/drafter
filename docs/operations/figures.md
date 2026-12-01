@@ -14,12 +14,19 @@
 | `plantuml` | PlantUMLの`plantuml` | `' output: filename.svg` |
 | `python` | uv | Pythonコードの保存先指定 |
 
-ホストへ事前導入し、PATHから起動できることを前提とする。setupでは検証・導入しない。
-[draw.io Desktop](https://github.com/jgraph/drawio-desktop)、
-[Mermaid CLI](https://github.com/mermaid-js/mermaid-cli)、
-[PlantUML](https://plantuml.com/command-line)の導入手順を参照する。
-Mermaid CLIはNode.js環境で`npm install -g @mermaid-js/mermaid-cli`により導入する。
-WSLのdraw.io DesktopにはLinux GUI実行環境（WSLg等）が必要。
+ホストへ事前導入し、PATHから起動できることを前提とする。
+`task setup`は不足を警告し、導入手順を表示する（導入はしない）。
+
+| ツール | macOS | WSL（Ubuntu） |
+|---|---|---|
+| `drawio` | `brew install --cask drawio` | 公式の`.deb`を導入。WSLg等が必要 |
+| `plantuml` | `brew install plantuml`（Javaも導入される） | `sudo apt install plantuml`（Java必須） |
+| `mmdc` | `npm install -g @mermaid-js/mermaid-cli` | 同左 |
+
+確認: `drawio --version`と`plantuml -version`が実行できること。
+draw.io Desktop 27.0.2以降はページ番号が1始まり。drafterは自動で切り替える。
+PNG出力はPPTX等に貼る用途を想定し、draw.ioは3倍、PlantUMLは300dpiで書き出す。
+WSLでの動作は未検証（#11）。
 
 ### STEP 2: 出力名をソースに設定する
 

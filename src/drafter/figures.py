@@ -21,6 +21,20 @@ def output_path(source: Path, name: str, figures: Path) -> Path:
     return output
 
 
+def drawio_page_base() -> int:
+    """draw.io numbers --page-index from 1 since v27.0.2 (0-based before)."""
+    try:
+        result = subprocess.run(
+            ["drawio", "--version"], capture_output=True, text=True, check=False
+        )
+        match = re.match(r"(\d+)\.(\d+)\.(\d+)", result.stdout.strip().splitlines()[-1])
+    except (OSError, IndexError, TypeError, AttributeError):
+        match = None
+    if match is None:
+        raise click.ClickException("Cannot read the version from `drawio --version`.")
+    return 1 if tuple(map(int, match.groups())) >= (27, 0, 2) else 0
+
+
 def render(mode: str | None, path: Path, root: Path) -> None:
     source = path.resolve()
     figures = (root / "figures").resolve()
@@ -57,7 +71,14 @@ def render(mode: str | None, path: Path, root: Path) -> None:
             try:
                 with output.open("wb") as stream:
                     result = subprocess.run(
-                        ["plantuml", "-pipe", f"-t{output.suffix[1:]}", "-charset", "UTF-8"],
+                        [
+                            "plantuml",
+                            "-pipe",
+                            f"-t{output.suffix[1:]}",
+                            "-charset",
+                            "UTF-8",
+                            *(["-Sdpi=300"] if output.suffix.lower() == ".png" else []),
+                        ],
                         input=source.read_bytes(),
                         stdout=stream,
                         cwd=source.parent,
@@ -73,6 +94,7 @@ def render(mode: str | None, path: Path, root: Path) -> None:
             document = ET.parse(source).getroot()
             pages = document.findall("diagram") if document.tag == "mxfile" else [document]
             outputs: set[Path] = set()
+            page_base = drawio_page_base()
             for index, page in enumerate(pages):
                 model = page.find("mxGraphModel") if page.tag == "diagram" else page
                 if model is None:
@@ -101,11 +123,13 @@ def render(mode: str | None, path: Path, root: Path) -> None:
                     "--format",
                     output.suffix[1:],
                     "--page-index",
-                    str(index),
+                    str(index + page_base),
                     "--output",
                     str(output),
                     str(source),
                 ]
+                if output.suffix.lower() == ".png":
+                    command.extend(["--scale", "3"])
                 if output.suffix.lower() == ".svg":
                     command.extend(["--svg-theme", "light", "--embed-svg-fonts", "false"])
                 commands.append(command)

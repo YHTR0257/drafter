@@ -1,8 +1,8 @@
 """Unified CLI settings, host dispatch, creation and setup."""
 
+import os
 import shutil
 import subprocess
-import os
 from pathlib import Path
 from unittest.mock import Mock
 
@@ -160,3 +160,22 @@ def test_setup_install_method(repo: Path, monkeypatch: pytest.MonkeyPatch, targe
             args[0] == "curl" and "https://taskfile.dev/install.sh" in args for args in commands
         )
         assert any(args[0] == "sh" and "-b" in args for args in commands)
+
+
+@pytest.mark.parametrize(
+    ("target", "hint"), [("macos", "brew install --cask drawio"), ("wsl", "WSLg")]
+)
+def test_check_figure_tools_reports_missing(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], target: str, hint: str
+) -> None:
+    monkeypatch.setattr(shutil, "which", lambda _name: None)
+    assert workspace.check_figure_tools(target) == ["drawio", "plantuml"]
+    assert hint in capsys.readouterr().out
+
+
+def test_check_figure_tools_all_present(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(shutil, "which", lambda name: f"/bin/{name}")
+    assert workspace.check_figure_tools("macos") == []
+    assert capsys.readouterr().out == ""

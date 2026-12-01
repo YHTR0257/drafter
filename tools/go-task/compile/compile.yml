@@ -22,6 +22,8 @@ tasks:
   templates:
     desc: Generate Word templates
     cmds:
+      - task: :check
+        vars: {need: 'papers,bib,fonts,figures'}
       - >-
         {{.DRAFTER}} templates
         {{if .word_template_dir}}--output-dir {{.word_template_dir | shellQuote}}{{end}}
@@ -30,6 +32,8 @@ tasks:
     requires:
       vars: [paper]
     cmds:
+      - task: :check
+        vars: {need: 'papers,bib,fonts,figures'}
       - >-
         {{.DRAFTER}} compile --paper {{.paper | shellQuote}}
         {{if .output}}--to {{.output | shellQuote}}{{end}}

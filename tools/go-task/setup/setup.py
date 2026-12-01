@@ -15,6 +15,7 @@ import shutil
 import subprocess
 import tempfile
 import urllib.request
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -137,12 +138,17 @@ def setup_path(value: str, target_os: str) -> Path:
     return path.resolve()
 
 
-def check_fonts(fonts_dir: Path) -> list[str]:
-    """Warn about required font files missing from FONTS_DIR; return their names."""
+def missing_fonts(fonts_dir: Path) -> list[str]:
+    """Return the required font files that FONTS_DIR lacks."""
     present = (
         {entry.name.casefold() for entry in fonts_dir.iterdir()} if fonts_dir.is_dir() else set()
     )
-    missing = [name for name in REQUIRED_FONTS if name.casefold() not in present]
+    return [name for name in REQUIRED_FONTS if name.casefold() not in present]
+
+
+def check_fonts(fonts_dir: Path) -> list[str]:
+    """Warn about required font files missing from FONTS_DIR; return their names."""
+    missing = missing_fonts(fonts_dir)
     if missing:
         click.echo(f"Warning: {fonts_dir} lacks {', '.join(missing)} (PDF builds will fail).")
     return missing
@@ -323,19 +329,92 @@ def setup_workspace(root: Path, target_os: str) -> None:
     click.echo("Setup steps finished. Run task help for commands.")
 
 
-@click.command()
+NEEDS = {
+    "papers": "PAPERS_DIR",
+    "bib": "BIB_DIR",
+    "fonts": "FONTS_DIR",
+    "figures": "FIGURES_DIR",
+}
+
+
+def check_workspace(
+    root: Path, needs: list[str], environ: Mapping[str, str] | None = None
+) -> list[str]:
+    """Return what is missing for the requested items. Read-only: never writes or creates.
+
+    Values resolve like Docker Compose: the environment first, then `.env`.
+    """
+    environ = os.environ if environ is None else environ
+    env_file = root / ".env"
+    file_values = dotenv_values(env_file, interpolate=False) if env_file.is_file() else {}
+    problems: list[str] = []
+    unresolved = False
+    for need in needs:
+        key = NEEDS[need]
+        value = environ.get(key) or file_values.get(key) or ""
+        if not value and need == "figures":
+            value = str(root / "figures")  # same default as generate.py and docker-compose.yml
+        if not value:
+            unresolved = True
+            problems.append(f"{key} is not set")
+            continue
+        path = Path(value).expanduser()
+        if not path.is_absolute():
+            problems.append(f"{key} must be an absolute path: {value}")
+        elif not path.is_dir():
+            problems.append(f"{key} does not exist: {path}")
+        elif need == "fonts" and (lacking := missing_fonts(path)):
+            problems.append(f"{key} lacks {', '.join(lacking)}: {path}")
+    if unresolved and not env_file.is_file():
+        problems.insert(0, f".env not found: {env_file}")
+    return problems
+
+
+def setup_command(root: Path) -> str:
+    """How to run setup: `task setup`, or the script itself when go-task is not installed."""
+    if shutil.which("task"):
+        return "task setup"
+    return f"uv run --script {root / 'tools/go-task/setup/setup.py'}"
+
+
+@click.group(invoke_without_command=True)
 @click.option(
     "--os",
     "target_os",
     type=click.Choice(sorted(PROFILES)),
     help="Target OS. Detected from the host when omitted.",
 )
-def main(target_os: str | None) -> None:
-    """Check prerequisites and confirm workspace setup steps."""
+@click.pass_context
+def main(ctx: click.Context, target_os: str | None) -> None:
+    """Set up the workspace (default) or verify it with `check`."""
+    if ctx.invoked_subcommand is not None:
+        return
     if target_os is None:
         target_os = detect_os()
         click.echo(f"Detected: {target_os} (override with os=...)")
     setup_workspace(ROOT, target_os)
+
+
+@main.command()
+@click.option(
+    "--need",
+    default=",".join(NEEDS),
+    show_default=True,
+    help="Comma-separated items to require: papers, bib, fonts, figures.",
+)
+def check(need: str) -> None:
+    """Verify the setup without prompting, installing or writing. Exit 1 when incomplete."""
+    needs = [item.strip() for item in need.split(",") if item.strip()]
+    unknown = [item for item in needs if item not in NEEDS]
+    if unknown:
+        raise click.UsageError(f"Unknown item(s): {', '.join(unknown)}. Choose from {list(NEEDS)}.")
+    problems = check_workspace(ROOT, needs)
+    if problems:
+        click.echo("Setup is incomplete:", err=True)
+        for problem in problems:
+            click.echo(f"  - {problem}", err=True)
+        click.echo(f"Run: {setup_command(ROOT)}", err=True)
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

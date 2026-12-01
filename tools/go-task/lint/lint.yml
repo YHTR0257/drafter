@@ -6,6 +6,8 @@ tasks:
     requires:
       vars: [paper]
     cmds:
+      - task: :check
+        vars: {need: 'papers,bib,fonts,figures'}
       - >-
         {{.DRAFTER}} lint --paper {{.paper | shellQuote}}
         {{if .main_tex}}--main-tex {{.main_tex | shellQuote}}{{end}}

@@ -98,3 +98,5 @@ task review paper='日本語の 論文名'
 | Wordテンプレート | `compile:templates` | `templates/msword/` |
 
 一覧は`task --list`、変数は`task help`で確認できる。
+各タスクは、実行前に`task setup`の完了を検証する（不足があれば列挙して止まる）。
+[Task配線](../../tools/go-task/README.md)の事前検証を参照。

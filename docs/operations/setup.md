@@ -137,3 +137,19 @@ WSLのdraw.ioの起動にはWSLg等のLinux GUI実行環境が必要。[図の�
 
 macOSは実機で確認済み。WSL・Linuxは自動テスト（OS判定・プロファイル切替・導入コマンド）のみで、
 実機は未検証。
+
+## Phase 4: 事前検証
+
+### STEP 1: setupの完了を確認する
+
+```bash
+task check
+```
+
+`compile:*`・`lint`・`review`・`docker:*`・`create:paper`・`generate:*`は、実行前に同じ検証を行う。
+`.env`の有無、`PAPERS_DIR`・`BIB_DIR`・`FONTS_DIR`・`FIGURES_DIR`の設定・絶対パス・存在、
+`FONTS_DIR`の必須フォントを確認し、不足を列挙して終了コード1で止まる。
+導入・作成・書き込みはしない。`FIGURES_DIR`が未設定なら`<リポジトリ>/figures`を確認する。
+タスクごとの要求項目は[配線表](../../tools/go-task/README.md)を参照。
+
+確認事項: 不足があるとき、`Run: task setup`（`task`未導入なら`uv run --script …`）が表示されること。

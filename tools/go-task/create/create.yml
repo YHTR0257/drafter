@@ -8,4 +8,6 @@ tasks:
     vars:
       SCRIPT: '{{.TASKFILE_DIR}}/create.py'
     cmds:
+      - task: :check
+        vars: {need: 'papers'}
       - 'uv run --script {{.SCRIPT | shellQuote}} --paper {{.paper | shellQuote}}'

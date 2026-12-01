@@ -6,8 +6,9 @@ LaTeX論文執筆環境とPythonユーティリティ。ホストで編集し、
 
 1. [セットアップ](docs/operations/setup.md)（macOS／WSL／Linux）で`task setup`を実行する。
    `task`が未導入なら、先に`uv run --script tools/go-task/setup/setup.py`で導入する（`task`も導入される）。
-2. [設定](docs/operations/configuration.md)で`.env`のパス（論文・bib・フォント・図）を確認する。
-3. [使い方](docs/operations/usage.md)に沿って論文を作り、PDFを出力する。
+2. セットアップが済んでいない環境では、各タスクが不足を列挙して止まる（`task check`で単独確認）。
+3. [設定](docs/operations/configuration.md)で`.env`のパス（論文・bib・フォント・図）を確認する。
+4. [使い方](docs/operations/usage.md)に沿って論文を作り、PDFを出力する。
 
 ```bash
 task setup

@@ -27,9 +27,14 @@ def drawio_page_base() -> int:
         result = subprocess.run(
             ["drawio", "--version"], capture_output=True, text=True, check=False
         )
-        match = re.match(r"(\d+)\.(\d+)\.(\d+)", result.stdout.strip().splitlines()[-1])
-    except (OSError, IndexError, TypeError, AttributeError):
-        match = None
+    except FileNotFoundError as exc:
+        raise click.ClickException(
+            "drawio not found. Install draw.io Desktop (see docs/operations/figures.md)."
+        ) from exc
+    except OSError as exc:
+        raise click.ClickException(f"Cannot run drawio: {exc}") from exc
+    lines = result.stdout.strip().splitlines() if isinstance(result.stdout, str) else []
+    match = re.match(r"(\d+)\.(\d+)\.(\d+)", lines[-1]) if lines else None
     if match is None:
         raise click.ClickException("Cannot read the version from `drawio --version`.")
     return 1 if tuple(map(int, match.groups())) >= (27, 0, 2) else 0

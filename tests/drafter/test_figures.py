@@ -129,3 +129,9 @@ def test_png_output_uses_high_resolution(tmp_path: Path, monkeypatch: pytest.Mon
     monkeypatch.setattr(subprocess, "run", command)
     figures.render(None, source, tmp_path)
     assert "-Sdpi=300" in command.call_args.args[0]
+
+
+def test_drawio_page_base_not_installed(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(subprocess, "run", Mock(side_effect=FileNotFoundError("drawio")))
+    with pytest.raises(click.ClickException, match="drawio not found"):
+        figures.drawio_page_base()

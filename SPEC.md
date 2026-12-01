@@ -59,7 +59,7 @@ docx ライターがそれを捨ててしまう（本文が丸ごと消える）
 1. `TexParser.resolve_inputs()` で `\input{}` を再帰展開し、`dist/<出力名>.expanded.tex` へ書き出す
 2. その中間ファイルを Pandoc に渡す
 
-中間ファイルは `dist/` にあるので `make clean` で消える。出力ファイル名から導くため、
+中間ファイルは `dist/` にあり、削除すれば消える。出力ファイル名から導くため、
 出力名が異なる場合は中間ファイルも分かれる。CLIの各DOCX体裁は同じ出力名を使うため並列実行しない。
 
 中間ファイルが `dist/` にある結果、Pandoc の既定の画像探索先も `dist/` になる。
@@ -68,7 +68,7 @@ Pandoc は `\graphicspath` を解釈しないので、`cli.py`の
 
 #### Word テンプレート
 
-`make word-templates` で `templates/msword/` に3種類を生成する。体裁は
+`task compile:templates` で `templates/msword/` に3種類を生成する。体裁は
 `msword/ref/Graduation_paper_split.docx` で実際に使われているスタイルに合わせている
 （本文 Times New Roman + ＭＳ 明朝 12pt、見出し Arial + ＭＳ ゴシック、`第N章` 自動採番）。
 

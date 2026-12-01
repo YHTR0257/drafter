@@ -49,7 +49,7 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 
 plt.plot([0, 1], [0, 1])
-plt.savefig(Path(__file__).with_name('plot.svg'))
+plt.savefig(Path(__file__).with_name("plot.svg"))
 ```
 
 確認事項: Pythonはコードで出力名・形式を決める。依存は必要に応じてPEP 723形式で宣言する。

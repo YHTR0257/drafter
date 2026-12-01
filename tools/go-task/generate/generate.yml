@@ -32,6 +32,8 @@ tasks:
     vars:
       SCRIPT: '{{.TASKFILE_DIR}}/generate.py'
     cmds:
+      - task: :check
+        vars: {need: 'figures'}
       - >-
         uv run --script {{.SCRIPT | shellQuote}} --path {{.path | shellQuote}}
         {{if .mode}}--mode {{.mode | shellQuote}}{{end}}

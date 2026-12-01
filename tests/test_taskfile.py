@@ -46,7 +46,9 @@ def test_routes(tmp_path: Path, task: str, options: list[str], expected: list[st
         check=False,
     )
     assert result.returncode == 0, result.stderr
-    assert json.loads(result.stdout) == ["run", "drafter", *expected]
+    check, command = [json.loads(line) for line in result.stdout.splitlines()]
+    assert check[-3:-1] == ["check", "--need"] and check[-1] == "papers,bib,fonts,figures"
+    assert command == ["run", "drafter", *expected]
 
 
 @pytest.mark.parametrize(
@@ -90,10 +92,16 @@ def test_script_tasks_run_from_any_path(
         check=False,
     )
     assert result.returncode == 0, result.stderr
-    run, flag, path, *rest = json.loads(result.stdout)
+    *checks, last = [json.loads(line) for line in result.stdout.splitlines()]
+    run, flag, path, *rest = last
     assert (run, flag) == ("run", "--script")
     assert Path(path).resolve() == (project / "tools/go-task" / script).resolve()
     assert rest == expected
+    if task.startswith(("create", "generate")):
+        need = "papers" if task.startswith("create") else "figures"
+        assert checks[0][-3:] == ["check", "--need", need]
+    else:
+        assert checks == []  # setup itself is never preceded by the check
 
 
 def stub_project(tmp_path: Path) -> dict[str, str]:
@@ -152,3 +160,58 @@ def test_help_without_configuration(tmp_path: Path) -> None:
         )
         assert result.returncode == 0, result.stderr
         assert "compile:pdf" in result.stdout and "compile:docx" in result.stdout
+
+
+NEEDS_BY_TASK = [
+    ("compile:pdf", ["paper=x"], "papers,bib,fonts,figures"),
+    ("compile:docx", ["paper=x"], "papers,bib,fonts,figures"),
+    ("compile:templates", [], "papers,bib,fonts,figures"),
+    ("lint", ["paper=x"], "papers,bib,fonts,figures"),
+    ("review", ["paper=x"], "papers,bib,fonts,figures"),
+    ("docker:build", [], "papers,bib,fonts,figures"),
+    ("docker:up", [], "papers,bib,fonts,figures"),
+    ("docker:down", [], "papers,bib,fonts,figures"),
+    ("docker:bash", [], "papers,bib,fonts,figures"),
+    ("create:paper", ["paper=x"], "papers"),
+    ("generate:fig", ["path=figures/a.puml"], "figures"),
+    ("generate:fig:drawio", ["path=figures/a.drawio"], "figures"),
+]
+
+
+@pytest.mark.parametrize(("task", "options", "need"), NEEDS_BY_TASK)
+def test_failed_check_stops_the_task(
+    tmp_path: Path, task: str, options: list[str], need: str
+) -> None:
+    """The preflight runs first with the task's own items; its failure stops everything."""
+    shutil.copy(ROOT / "Taskfile.yml", tmp_path)
+    shutil.copytree(ROOT / "tools/go-task", tmp_path / "tools/go-task")
+    stub = tmp_path / "uv"
+    stub.write_text(
+        "#!/usr/bin/env python3\nimport json, sys\n"
+        "print(json.dumps(sys.argv[1:]))\n"
+        "sys.exit(1 if 'check' in sys.argv else 0)\n"
+    )
+    stub.chmod(0o755)
+    result = subprocess.run(
+        [str(TASK_BIN), task, *options],
+        cwd=tmp_path,
+        env={**os.environ, "PATH": f"{tmp_path}:{os.environ['PATH']}"},
+        text=True,
+        capture_output=True,
+        timeout=30,
+    )
+    assert result.returncode != 0
+    calls = [json.loads(line) for line in result.stdout.splitlines()]
+    assert len(calls) == 1  # only the check ran; the real command never started
+    assert calls[0][-3:] == ["check", "--need", need]
+
+
+def test_setup_help_and_list_skip_the_check(tmp_path: Path) -> None:
+    env = stub_project(tmp_path)
+    (tmp_path / "uv").write_text("#!/bin/sh\necho CHECK-CALLED >&2\nexit 1\n")
+    for args in [[], ["help"], ["--list"]]:
+        result = subprocess.run(
+            [str(TASK_BIN), *args], cwd=tmp_path, env=env, text=True, capture_output=True
+        )
+        assert result.returncode == 0, result.stderr
+        assert "CHECK-CALLED" not in result.stderr

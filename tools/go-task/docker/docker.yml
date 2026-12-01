@@ -4,17 +4,25 @@ tasks:
   build:
     desc: Build the paper toolchain image
     cmds:
+      - task: :check
+        vars: {need: 'papers,bib,fonts,figures'}
       - '{{.COMPOSE}} build'
   up:
     desc: Start an idle container (optional)
     cmds:
+      - task: :check
+        vars: {need: 'papers,bib,fonts,figures'}
       - '{{.COMPOSE}} up -d'
   down:
     desc: Stop the idle container
     cmds:
+      - task: :check
+        vars: {need: 'papers,bib,fonts,figures'}
       - '{{.COMPOSE}} down'
   bash:
     desc: Open a disposable container shell
     interactive: true
     cmds:
+      - task: :check
+        vars: {need: 'papers,bib,fonts,figures'}
       - '{{.COMPOSE}} run --rm drafter bash'

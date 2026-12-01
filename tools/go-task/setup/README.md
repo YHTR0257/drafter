@@ -10,10 +10,17 @@ Docker・Git・uvを前提に、go-task／prekの導入、パス設定、hook・
 | 入口 | 呼び出し | 処理本体 |
 |---|---|---|
 | `setup [os=macos\|wsl\|linux]` | `uv run --script setup.py [--os ...]` | [`setup.py`](setup.py) |
+| `check [need=…]` | `uv run --script setup.py check [--need …]` | [`setup.py`](setup.py)の`check` |
 
 [フロー図の編集元](diagrams/flow.drawio)
 
 ![setupの実行フロー](diagrams/flow.svg)
+
+## check
+
+主要タスクが実行前に呼ぶ非対話の検証。`.env`・各ディレクトリ・フォントの不足を列挙し、
+`Run: task setup`を案内して終了コード1で終了する（`task`未導入なら`uv run --script …`を案内）。
+導入・作成・書き込みはしない。要求する項目はタスクごとに異なる（[配線表](../README.md)）。
 
 ## 入力
 

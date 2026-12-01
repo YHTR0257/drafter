@@ -422,3 +422,133 @@ def test_setup_creates_missing_figures_dir_when_keeping_env(
     assert result.exit_code == 0, result.output
     assert target.is_dir()
     assert f"Created: {target}" in result.output
+
+
+FONT_FILES = ("times.ttf", "msmincho.ttc", "msgothic.ttc")
+
+
+def ready_workspace(root: Path) -> dict[str, str]:
+    """Create the four directories and fonts; return an environment that points at them."""
+    dirs = {
+        key: root / name
+        for key, name in [
+            ("PAPERS_DIR", "papers"),
+            ("BIB_DIR", "bib"),
+            ("FONTS_DIR", "fonts"),
+            ("FIGURES_DIR", "図 面"),
+        ]
+    }
+    for directory in dirs.values():
+        directory.mkdir()
+    for name in FONT_FILES:
+        (dirs["FONTS_DIR"] / name).write_text("")
+    return {key: str(value) for key, value in dirs.items()}
+
+
+def test_check_passes_when_everything_is_ready(tmp_path: Path) -> None:
+    env = ready_workspace(tmp_path)
+    all_items = ["papers", "bib", "fonts", "figures"]
+    assert setup_mod.check_workspace(tmp_path, all_items, env) == []
+
+
+def test_check_reads_dotenv_and_environment_wins(tmp_path: Path) -> None:
+    env = ready_workspace(tmp_path)
+    (tmp_path / ".env").write_text("".join(f'{k}="{v}"\n' for k, v in env.items()))
+    assert setup_mod.check_workspace(tmp_path, ["papers", "fonts"], {}) == []
+    problems = setup_mod.check_workspace(tmp_path, ["papers"], {"PAPERS_DIR": "/nonexistent"})
+    assert problems == ["PAPERS_DIR does not exist: /nonexistent"]
+
+
+def test_check_reports_missing_env_file_and_keys(tmp_path: Path) -> None:
+    problems = setup_mod.check_workspace(tmp_path, ["papers", "bib"], {})
+    assert problems[0] == f".env not found: {tmp_path / '.env'}"
+    assert "PAPERS_DIR is not set" in problems and "BIB_DIR is not set" in problems
+
+
+def test_check_does_not_blame_env_file_when_environment_has_the_keys(tmp_path: Path) -> None:
+    env = ready_workspace(tmp_path)
+    assert setup_mod.check_workspace(tmp_path, ["papers"], env) == []
+
+
+def test_check_reports_relative_and_missing_directories(tmp_path: Path) -> None:
+    env = ready_workspace(tmp_path)
+    env["BIB_DIR"] = "relative/bib"
+    env["PAPERS_DIR"] = str(tmp_path / "gone")
+    problems = setup_mod.check_workspace(tmp_path, ["papers", "bib"], env)
+    assert f"PAPERS_DIR does not exist: {tmp_path / 'gone'}" in problems
+    assert "BIB_DIR must be an absolute path: relative/bib" in problems
+
+
+def test_check_reports_missing_fonts(tmp_path: Path) -> None:
+    env = ready_workspace(tmp_path)
+    (Path(env["FONTS_DIR"]) / "msgothic.ttc").unlink()
+    problems = setup_mod.check_workspace(tmp_path, ["fonts"], env)
+    assert problems == [f"FONTS_DIR lacks msgothic.ttc: {env['FONTS_DIR']}"]
+
+
+def test_check_figures_default_is_the_repo_figures_dir_and_is_not_created(
+    tmp_path: Path,
+) -> None:
+    problems = setup_mod.check_workspace(tmp_path, ["figures"], {})
+    assert problems == [f"FIGURES_DIR does not exist: {tmp_path / 'figures'}"]
+    assert not (tmp_path / "figures").exists()  # the check is read-only
+    (tmp_path / "figures").mkdir()
+    assert setup_mod.check_workspace(tmp_path, ["figures"], {}) == []
+
+
+def test_check_only_requires_the_requested_items(tmp_path: Path) -> None:
+    env = ready_workspace(tmp_path)
+    env.pop("FONTS_DIR")
+    assert setup_mod.check_workspace(tmp_path, ["papers", "figures"], env) == []
+
+
+def run_check(
+    repo: Path, monkeypatch: pytest.MonkeyPatch, env: dict[str, str], *args: str
+) -> "click.testing.Result":
+    for key in ("PAPERS_DIR", "BIB_DIR", "FONTS_DIR", "FIGURES_DIR"):
+        monkeypatch.delenv(key, raising=False)
+    for key, value in env.items():
+        monkeypatch.setenv(key, value)
+    return CliRunner().invoke(setup_mod.main, ["check", *args])
+
+
+def test_check_command_succeeds_silently(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    result = run_check(repo, monkeypatch, ready_workspace(repo))
+    assert result.exit_code == 0, result.output
+    assert result.output == ""
+
+
+def test_check_command_fails_with_guidance(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(shutil, "which", lambda name: "/bin/task" if name == "task" else None)
+    result = run_check(repo, monkeypatch, {}, "--need", "papers")
+    assert result.exit_code == 1
+    assert "Setup is incomplete:" in result.output
+    assert "  - PAPERS_DIR is not set" in result.output
+    assert "Run: task setup" in result.output
+
+
+def test_check_command_suggests_the_script_when_task_is_missing(
+    repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(shutil, "which", lambda _name: None)
+    result = run_check(repo, monkeypatch, {}, "--need", "papers")
+    assert result.exit_code == 1
+    assert f"Run: uv run --script {repo / 'tools/go-task/setup/setup.py'}" in result.output
+
+
+def test_check_command_rejects_unknown_items(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    result = run_check(repo, monkeypatch, {}, "--need", "papers,bogus")
+    assert result.exit_code == 2
+    assert "Unknown item(s): bogus" in result.output
+
+
+def test_check_command_never_prompts_or_writes(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    prompts = Mock()
+    monkeypatch.setattr(click, "prompt", prompts)
+    monkeypatch.setattr(click, "confirm", prompts)
+    command = Mock()
+    monkeypatch.setattr(setup_mod, "run_setup_command", command)
+    run_check(repo, monkeypatch, {})
+    prompts.assert_not_called()
+    command.assert_not_called()
+    assert not (repo / ".env").exists()

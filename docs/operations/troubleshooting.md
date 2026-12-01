@@ -33,6 +33,29 @@
 
 ## Phase 2: .env とマウント
 
+### setupが完了していない
+
+タスクの先頭の検証が、不足を列挙して終了する（終了コード1）。
+
+```text
+Setup is incomplete:
+  - <不足の内容>
+Run: task setup
+```
+
+| 不足の内容 | 原因と対処 |
+|---|---|
+| `.env not found: <path>` | `.env`がない。`task setup`で作る |
+| `<KEY> is not set` | `PAPERS_DIR`・`BIB_DIR`・`FONTS_DIR`が未設定。`task setup`で設定する |
+| `<KEY> must be an absolute path: <値>` | 相対パス。絶対パスにする |
+| `<KEY> does not exist: <path>` | ディレクトリがない。作成するか、`task setup`で指定し直す |
+| `FONTS_DIR lacks <ファイル>: <path>` | 必須フォント（`times.ttf`・`msmincho.ttc`・`msgothic.ttc`）がない |
+
+`task`未導入のときは、`Run: uv run --script …/setup.py`と表示される。
+`task check`で検証だけを実行できる。環境変数は`.env`より優先される。
+
+### Composeの変数
+
 - `required variable FONTS_DIR is missing a value: Set FONTS_DIR in .env`
   - 原因: `.env`に未設定。`task setup`か`.env`の編集で設定する。
   - `PAPERS_DIR`・`BIB_DIR`・`HOST_UID`も同じ形式のメッセージになる。

@@ -9,6 +9,8 @@ from pathlib import Path
 import pytest
 
 TASK_BIN = os.environ.get("TASK_BIN") or shutil.which("task")
+# go-task prints GitHub annotations to stdout when GITHUB_ACTIONS is set; tests parse stdout.
+BASE_ENV = {k: v for k, v in os.environ.items() if k != "GITHUB_ACTIONS"}
 pytestmark = pytest.mark.skipif(not TASK_BIN, reason="go-task required (or set TASK_BIN)")
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -39,7 +41,7 @@ def test_routes(tmp_path: Path, task: str, options: list[str], expected: list[st
     result = subprocess.run(
         [str(TASK_BIN), task, *options],
         cwd=tmp_path,
-        env={**os.environ, "PATH": f"{tmp_path}:{os.environ['PATH']}"},
+        env={**BASE_ENV, "PATH": f"{tmp_path}:{os.environ['PATH']}"},
         text=True,
         capture_output=True,
         timeout=30,
@@ -85,7 +87,7 @@ def test_script_tasks_run_from_any_path(
     result = subprocess.run(
         [str(TASK_BIN), task, *options],
         cwd=project,
-        env={**os.environ, "PATH": f"{tmp_path}:{os.environ['PATH']}"},
+        env={**BASE_ENV, "PATH": f"{tmp_path}:{os.environ['PATH']}"},
         text=True,
         capture_output=True,
         timeout=30,
@@ -111,7 +113,7 @@ def stub_project(tmp_path: Path) -> dict[str, str]:
     stub = tmp_path / "uv"
     stub.write_text("#!/usr/bin/env python3\nimport json, sys\nprint(json.dumps(sys.argv[1:]))\n")
     stub.chmod(0o755)
-    return {**os.environ, "PATH": f"{tmp_path}:{os.environ['PATH']}"}
+    return {**BASE_ENV, "PATH": f"{tmp_path}:{os.environ['PATH']}"}
 
 
 def test_missing_paper_fails_in_task_layer(tmp_path: Path) -> None:
@@ -195,7 +197,7 @@ def test_failed_check_stops_the_task(
     result = subprocess.run(
         [str(TASK_BIN), task, *options],
         cwd=tmp_path,
-        env={**os.environ, "PATH": f"{tmp_path}:{os.environ['PATH']}"},
+        env={**BASE_ENV, "PATH": f"{tmp_path}:{os.environ['PATH']}"},
         text=True,
         capture_output=True,
         timeout=30,

@@ -199,6 +199,7 @@ def test_failed_check_stops_the_task(
         text=True,
         capture_output=True,
         timeout=30,
+        check=False,
     )
     assert result.returncode != 0
     calls = [json.loads(line) for line in result.stdout.splitlines()]
@@ -211,7 +212,12 @@ def test_setup_help_and_list_skip_the_check(tmp_path: Path) -> None:
     (tmp_path / "uv").write_text("#!/bin/sh\necho CHECK-CALLED >&2\nexit 1\n")
     for args in [[], ["help"], ["--list"]]:
         result = subprocess.run(
-            [str(TASK_BIN), *args], cwd=tmp_path, env=env, text=True, capture_output=True
+            [str(TASK_BIN), *args],
+            cwd=tmp_path,
+            env=env,
+            text=True,
+            capture_output=True,
+            check=False,
         )
         assert result.returncode == 0, result.stderr
         assert "CHECK-CALLED" not in result.stderr

@@ -2,6 +2,7 @@
 
 import base64
 import importlib.util
+import os
 import subprocess
 import sys
 import unicodedata
@@ -19,6 +20,18 @@ assert _spec is not None and _spec.loader is not None
 figures = importlib.util.module_from_spec(_spec)
 sys.modules[_spec.name] = figures
 _spec.loader.exec_module(figures)
+
+
+def fake_plantuml(payload: bytes = b"<svg/>", returncode: int = 0) -> Mock:
+    """A subprocess.run stand-in that writes payload to the stdout stream like plantuml."""
+
+    def run(*_args: object, **kwargs: object) -> Mock:
+        stream = kwargs["stdout"]
+        assert hasattr(stream, "write")
+        stream.write(payload)
+        return Mock(returncode=returncode)
+
+    return Mock(side_effect=run)
 
 
 @pytest.mark.parametrize("compressed", [False, True])
@@ -95,7 +108,7 @@ def test_plantuml_detects_type_and_uses_source_output(
     directory.mkdir()
     source = directory / "model.puml"
     source.write_text("' output: model.svg\n@startuml\nA -> B\n@enduml\n")
-    command = Mock(return_value=Mock(returncode=0))
+    command = fake_plantuml()
     monkeypatch.setattr(subprocess, "run", command)
     figures.render(None, source, tmp_path)
     assert command.call_args.args[0][:3] == ["plantuml", "-pipe", "-tsvg"]
@@ -110,8 +123,11 @@ def test_missing_renderer_returns_error(tmp_path: Path, monkeypatch: pytest.Monk
     source.write_text("%% output: flow.svg\nflowchart LR\nA --> B\n")
     command = Mock(side_effect=FileNotFoundError("mmdc"))
     monkeypatch.setattr(subprocess, "run", command)
-    with pytest.raises(click.ClickException, match="mmdc"):
+    with pytest.raises(click.ClickException) as error:
         figures.render(None, source, tmp_path)
+    assert error.value.message == (
+        "mmdc not found. Install Mermaid CLI (see docs/operations/figures.md)."
+    )
 
 
 @pytest.mark.parametrize(
@@ -133,7 +149,7 @@ def test_png_output_uses_high_resolution(tmp_path: Path, monkeypatch: pytest.Mon
     directory.mkdir()
     source = directory / "model.puml"
     source.write_text("' output: model.png\n@startuml\nA -> B\n@enduml\n")
-    command = Mock(return_value=Mock(returncode=0))
+    command = fake_plantuml()
     monkeypatch.setattr(subprocess, "run", command)
     figures.render(None, source, tmp_path)
     assert "-Sdpi=300" in command.call_args.args[0]
@@ -154,7 +170,76 @@ def test_accepts_paths_with_different_unicode_normalization(
     source = directory / "model.puml"
     source.write_text("' output: model.svg\n@startuml\nA -> B\n@enduml\n")
     root_nfd = Path(unicodedata.normalize("NFD", str(nfc)))
-    command = Mock(return_value=Mock(returncode=0))
+    command = fake_plantuml()
     monkeypatch.setattr(subprocess, "run", command)
     figures.render(None, source, root_nfd)
     assert command.call_args.args[0][0] == "plantuml"
+
+
+def plantuml_source(tmp_path: Path, output: str = "model.svg") -> tuple[Path, Path]:
+    directory = tmp_path / "figures"
+    directory.mkdir(exist_ok=True)
+    source = directory / "model.puml"
+    source.write_text(f"' output: {output}\n@startuml\nA -> B\n@enduml\n")
+    return source, directory / output
+
+
+def install_fake_plantuml(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, body: str) -> None:
+    """Put a real executable named plantuml on PATH (no subprocess mock)."""
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir(exist_ok=True)
+    tool = bin_dir / "plantuml"
+    tool.write_text(f"#!/bin/sh\n{body}\n")
+    tool.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{bin_dir}{os.pathsep}/usr/bin:/bin")
+
+
+def test_plantuml_failure_keeps_existing_output(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    source, output = plantuml_source(tmp_path)
+    output.write_bytes(b"GOOD")
+    install_fake_plantuml(tmp_path, monkeypatch, 'cat >/dev/null; echo "Syntax Error"; exit 200')
+    with pytest.raises(click.exceptions.Exit) as exit_info:
+        figures.render(None, source, tmp_path)
+    assert exit_info.value.exit_code == 200
+    assert output.read_bytes() == b"GOOD"
+    assert sorted(path.name for path in output.parent.iterdir()) == ["model.puml", "model.svg"]
+
+
+def test_plantuml_empty_output_keeps_existing_output(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    source, output = plantuml_source(tmp_path)
+    output.write_bytes(b"GOOD")
+    install_fake_plantuml(tmp_path, monkeypatch, "cat >/dev/null; exit 0")
+    with pytest.raises(click.ClickException, match="produced no output"):
+        figures.render(None, source, tmp_path)
+    assert output.read_bytes() == b"GOOD"
+    assert sorted(path.name for path in output.parent.iterdir()) == ["model.puml", "model.svg"]
+
+
+def test_plantuml_success_replaces_output_atomically(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    source, output = plantuml_source(tmp_path)
+    output.write_bytes(b"OLD")
+    install_fake_plantuml(tmp_path, monkeypatch, "cat >/dev/null; printf NEW")
+    figures.render(None, source, tmp_path)
+    assert output.read_bytes() == b"NEW"
+    assert sorted(path.name for path in output.parent.iterdir()) == ["model.puml", "model.svg"]
+
+
+def test_plantuml_not_installed_keeps_existing_output(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    source, output = plantuml_source(tmp_path)
+    output.write_bytes(b"GOOD")
+    monkeypatch.setenv("PATH", str(tmp_path / "empty"))
+    with pytest.raises(click.ClickException) as error:
+        figures.render(None, source, tmp_path)
+    assert error.value.message == (
+        "plantuml not found. Install PlantUML (see docs/operations/figures.md)."
+    )
+    assert output.read_bytes() == b"GOOD"
+    assert sorted(path.name for path in output.parent.iterdir()) == ["model.puml", "model.svg"]

@@ -21,6 +21,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
 def validate_paper_name(paper: str) -> None:
+    # Keep in sync with tools/go-task/create/create.py (a self-contained copy).
     if paper in {"", ".", ".."} or any(c in paper for c in "/\\\n\r\0"):
         raise click.BadParameter("Use a single directory name (Japanese and spaces are supported).")
 

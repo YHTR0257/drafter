@@ -8,8 +8,10 @@
 from __future__ import annotations
 
 import base64
+import os
 import re
 import subprocess
+import tempfile
 import unicodedata
 import xml.etree.ElementTree as ET
 import zlib
@@ -19,6 +21,17 @@ from urllib.parse import unquote
 import click
 
 ROOT = Path(__file__).resolve().parents[3]
+MISSING_TOOLS = {
+    "plantuml": "plantuml not found. Install PlantUML (see docs/operations/figures.md).",
+    "mmdc": "mmdc not found. Install Mermaid CLI (see docs/operations/figures.md).",
+    "drawio": "drawio not found. Install draw.io Desktop (see docs/operations/figures.md).",
+}
+
+
+def missing_tool_error(exc: OSError, tool: str) -> click.ClickException:
+    if isinstance(exc, FileNotFoundError) and tool in MISSING_TOOLS:
+        return click.ClickException(MISSING_TOOLS[tool])
+    return click.ClickException(str(exc))
 
 
 def is_inside(path: Path, parent: Path) -> bool:
@@ -45,9 +58,7 @@ def drawio_page_base() -> int:
             ["drawio", "--version"], capture_output=True, text=True, check=False
         )
     except FileNotFoundError as exc:
-        raise click.ClickException(
-            "drawio not found. Install draw.io Desktop (see docs/operations/figures.md)."
-        ) from exc
+        raise missing_tool_error(exc, "drawio") from exc
     except OSError as exc:
         raise click.ClickException(f"Cannot run drawio: {exc}") from exc
     lines = result.stdout.strip().splitlines() if isinstance(result.stdout, str) else []
@@ -55,6 +66,38 @@ def drawio_page_base() -> int:
     if match is None:
         raise click.ClickException("Cannot read the version from `drawio --version`.")
     return 1 if tuple(map(int, match.groups())) >= (27, 0, 2) else 0
+
+
+def render_plantuml(source: Path, output: Path) -> None:
+    """Render through a temporary file so a failure never damages an existing output."""
+    command = [
+        "plantuml",
+        "-pipe",
+        f"-t{output.suffix[1:]}",
+        "-charset",
+        "UTF-8",
+        *(["-Sdpi=300"] if output.suffix.lower() == ".png" else []),
+    ]
+    descriptor, name = tempfile.mkstemp(dir=output.parent, prefix=f".{output.name}.", suffix=".tmp")
+    temporary = Path(name)
+    try:
+        with os.fdopen(descriptor, "wb") as stream:
+            result = subprocess.run(
+                command,
+                input=source.read_bytes(),
+                stdout=stream,
+                cwd=source.parent,
+                check=False,
+            )
+        if result.returncode:
+            raise click.exceptions.Exit(result.returncode)
+        if temporary.stat().st_size == 0:
+            raise click.ClickException("PlantUML produced no output; the existing file is kept.")
+        os.replace(temporary, output)
+    except OSError as exc:
+        raise missing_tool_error(exc, "plantuml") from exc
+    finally:
+        temporary.unlink(missing_ok=True)
 
 
 def render(mode: str | None, path: Path, root: Path) -> None:
@@ -90,26 +133,7 @@ def render(mode: str | None, path: Path, root: Path) -> None:
         if mode == "mermaid":
             commands.append(["mmdc", "-i", str(source), "-o", str(output)])
         else:
-            try:
-                with output.open("wb") as stream:
-                    result = subprocess.run(
-                        [
-                            "plantuml",
-                            "-pipe",
-                            f"-t{output.suffix[1:]}",
-                            "-charset",
-                            "UTF-8",
-                            *(["-Sdpi=300"] if output.suffix.lower() == ".png" else []),
-                        ],
-                        input=source.read_bytes(),
-                        stdout=stream,
-                        cwd=source.parent,
-                        check=False,
-                    )
-            except OSError as exc:
-                raise click.ClickException(str(exc)) from exc
-            if result.returncode:
-                raise click.exceptions.Exit(result.returncode)
+            render_plantuml(source, output)
             return
     else:
         try:
@@ -163,7 +187,7 @@ def render(mode: str | None, path: Path, root: Path) -> None:
         try:
             result = subprocess.run(command, cwd=source.parent, check=False)
         except OSError as exc:
-            raise click.ClickException(str(exc)) from exc
+            raise missing_tool_error(exc, command[0]) from exc
         if result.returncode:
             raise click.exceptions.Exit(result.returncode)
 

@@ -94,10 +94,44 @@ def test_script_tasks_run_from_any_path(
     assert rest == expected
 
 
-@pytest.mark.parametrize("args", [["compile:pdf"], ["setup", "os=windows"]])
-def test_required_inputs(args: list[str]) -> None:
-    result = subprocess.run([str(TASK_BIN), *args], cwd=ROOT, capture_output=True, timeout=30)
+def stub_project(tmp_path: Path) -> dict[str, str]:
+    """Copy the Task files and put a stub uv first on PATH; return the environment."""
+    shutil.copy(ROOT / "Taskfile.yml", tmp_path)
+    shutil.copytree(ROOT / "tools/go-task", tmp_path / "tools/go-task")
+    stub = tmp_path / "uv"
+    stub.write_text("#!/usr/bin/env python3\nimport json, sys\nprint(json.dumps(sys.argv[1:]))\n")
+    stub.chmod(0o755)
+    return {**os.environ, "PATH": f"{tmp_path}:{os.environ['PATH']}"}
+
+
+def test_missing_paper_fails_in_task_layer(tmp_path: Path) -> None:
+    env = stub_project(tmp_path)
+    result = subprocess.run(
+        [str(TASK_BIN), "compile:pdf"],
+        cwd=tmp_path,
+        env=env,
+        text=True,
+        capture_output=True,
+        timeout=30,
+    )
     assert result.returncode != 0
+    assert "paper" in result.stderr
+    assert result.stdout == ""  # the stub uv was never reached
+
+
+def test_invalid_os_is_passed_to_the_script(tmp_path: Path) -> None:
+    """Task does not validate os; the script rejects it (see tests/setup)."""
+    env = stub_project(tmp_path)
+    result = subprocess.run(
+        [str(TASK_BIN), "setup", "os=windows"],
+        cwd=tmp_path,
+        env=env,
+        text=True,
+        capture_output=True,
+        timeout=30,
+    )
+    assert result.returncode == 0, result.stderr
+    assert json.loads(result.stdout)[-2:] == ["--os", "windows"]
 
 
 def test_help_without_configuration(tmp_path: Path) -> None:

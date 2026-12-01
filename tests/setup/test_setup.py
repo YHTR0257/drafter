@@ -306,33 +306,6 @@ def test_install_drawio_deb_falls_back_on_network_error(
     command.assert_not_called()
 
 
-def test_install_drawio_deb_skips_when_current(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
-    release: dict[str, object] = {"tag_name": "v32.7.4", "assets": RELEASE["assets"]}
-    monkeypatch.setattr(setup_mod, "latest_drawio_release", lambda: release)
-    monkeypatch.setattr(platform, "machine", lambda: "x86_64")
-    monkeypatch.setattr(setup_mod, "installed_drawio_version", lambda: (32, 7, 4))
-    command = Mock()
-    monkeypatch.setattr(setup_mod, "run_setup_command", command)
-    assert setup_mod.install_drawio_deb(tmp_path) is True
-    command.assert_not_called()
-
-
-def test_install_drawio_deb_installs_when_older(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
-    release: dict[str, object] = {"tag_name": "v32.7.4", "assets": RELEASE["assets"]}
-    monkeypatch.setattr(setup_mod, "latest_drawio_release", lambda: release)
-    monkeypatch.setattr(platform, "machine", lambda: "x86_64")
-    monkeypatch.setattr(setup_mod, "installed_drawio_version", lambda: (27, 0, 1))
-    monkeypatch.setattr(click, "confirm", lambda *_a, **_k: True)
-    command = Mock()
-    monkeypatch.setattr(setup_mod, "run_setup_command", command)
-    assert setup_mod.install_drawio_deb(tmp_path) is True
-    assert command.call_args_list[-1].args[0][:3] == ["sudo", "apt", "install"]
-
-
 def test_drawio_deb_url_rejects_foreign_host() -> None:
     release: dict[str, object] = {
         "assets": [
@@ -362,3 +335,41 @@ def test_check_figure_tools_twice_installs_once(
     first = len(calls)
     setup_mod.check_figure_tools("macos", tmp_path)
     assert first >= 1 and len(calls) == first
+
+
+def test_check_figure_tools_install_failure_is_not_fatal(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    monkeypatch.setattr(shutil, "which", lambda _name: None)
+    monkeypatch.setattr(click, "confirm", lambda *_a, **_k: True)
+
+    def fail(_args: list[str], _root: Path) -> None:
+        raise click.ClickException("brew exploded")
+
+    monkeypatch.setattr(setup_mod, "run_setup_command", fail)
+    still = setup_mod.check_figure_tools("macos", tmp_path)
+    assert still == ["drawio", "plantuml", "mmdc"]
+    out = capsys.readouterr().out
+    assert (
+        "Optional: drawio install failed: brew exploded. Install: brew install --cask drawio" in out
+    )
+    assert "Optional: plantuml install failed: brew exploded." in out
+
+
+def test_prerequisite_failure_still_stops_setup(
+    repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(shutil, "which", lambda name: None if name == "docker" else f"/bin/{name}")
+    result = CliRunner().invoke(setup_mod.main, ["--os", "macos"])
+    assert result.exit_code == 1
+    assert "Install docker first" in result.output
+
+
+def test_missing_prek_prompt_says_it_is_required(
+    repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(shutil, "which", lambda name: None if name == "prek" else f"/bin/{name}")
+    monkeypatch.setattr(setup_mod, "run_setup_command", Mock())
+    result = CliRunner().invoke(setup_mod.main, ["--os", "macos"], input="n\n")
+    assert result.exit_code == 1
+    assert "prek is required for host development setup. Install it with" in result.output

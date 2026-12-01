@@ -34,4 +34,4 @@ tasks:
     cmds:
       - >-
         uv run --script {{.SCRIPT | shellQuote}} --path {{.path | shellQuote}}
-        {{if .mode}}--mode {{.mode}}{{end}}
+        {{if .mode}}--mode {{.mode | shellQuote}}{{end}}

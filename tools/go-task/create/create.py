@@ -28,6 +28,7 @@ PAPER_HEADER = r"""\documentclass{jlreq}
 
 
 def validate_paper_name(paper: str) -> None:
+    # Keep in sync with src/drafter/cli.py (this script cannot import drafter).
     if paper in {"", ".", ".."} or any(c in paper for c in "/\\\n\r\0"):
         raise click.BadParameter("Use a single directory name (Japanese and spaces are supported).")
 

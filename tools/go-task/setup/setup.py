@@ -177,41 +177,18 @@ def latest_drawio_release() -> dict[str, object]:
     return payload if isinstance(payload, dict) else {}
 
 
-def version_tuple(text: str) -> tuple[int, ...] | None:
-    match = re.search(r"(\d+)\.(\d+)\.(\d+)", text)
-    return tuple(int(part) for part in match.groups()) if match else None
-
-
-def installed_drawio_version() -> tuple[int, ...] | None:
-    if shutil.which("drawio") is None:
-        return None
-    try:
-        result = subprocess.run(
-            ["drawio", "--version"], capture_output=True, text=True, check=False, timeout=30
-        )
-    except (OSError, subprocess.SubprocessError):
-        return None
-    return version_tuple(result.stdout)
-
-
 def install_drawio_deb(root: Path) -> bool:
     """Download and install the latest draw.io .deb. Return False to fall back to hints.
 
-    Safe to run twice: nothing is installed when the installed version is already current.
+    Only called when drawio is missing; re-running setup skips it via shutil.which.
     """
     try:
-        release = latest_drawio_release()
-        url = drawio_deb_url(release, platform.machine())
+        url = drawio_deb_url(latest_drawio_release(), platform.machine())
     except (OSError, ValueError):
-        release, url = {}, None
+        url = None
     if url is None:
         click.echo("Could not find a draw.io .deb for this machine.")
         return False
-    latest = version_tuple(str(release.get("tag_name", "")))
-    installed = installed_drawio_version()
-    if installed is not None and latest is not None and installed >= latest:
-        click.echo(f"draw.io {'.'.join(map(str, installed))} is already up to date.")
-        return True
     if not click.confirm(f"Install draw.io from {url} with apt?"):
         return False
     with tempfile.TemporaryDirectory(prefix="drafter-drawio-") as temporary:
@@ -229,17 +206,23 @@ def check_figure_tools(target_os: str, root: Path | None = None) -> list[str]:
     for tool in missing:
         command = profile.figure_commands.get(tool)
         installed = False
-        if root is not None and tool == "drawio" and profile.drawio_deb:
-            installed = install_drawio_deb(root)
-        elif (
-            command
-            and root is not None
-            and click.confirm(f"Install {tool} with `{' '.join(command)}`?")
-        ):
-            run_setup_command(command, root)
-            installed = True
+        hint = profile.figure_hints[tool]
+        try:
+            if root is not None and tool == "drawio" and profile.drawio_deb:
+                installed = install_drawio_deb(root)
+            elif (
+                command
+                and root is not None
+                and click.confirm(f"Install {tool} with `{' '.join(command)}`?")
+            ):
+                run_setup_command(command, root)
+                installed = True
+        except click.ClickException as exc:
+            click.echo(f"Optional: {tool} install failed: {exc.message}. Install: {hint}")
+            still_missing.append(tool)
+            continue
         if not installed:
-            click.echo(f"Optional: {tool} not found. Install: {profile.figure_hints[tool]}")
+            click.echo(f"Optional: {tool} not found. Install: {hint}")
             still_missing.append(tool)
     if shutil.which("plantuml") and shutil.which("java") is None:
         click.echo("Optional: java not found (required by plantuml).")
@@ -287,7 +270,10 @@ def setup_workspace(root: Path, target_os: str) -> None:
     if shutil.which("task") is None:
         install_task(profile, root)
     if shutil.which("prek") is None:
-        if not click.confirm("Install prek with uv tool install prek?", default=False):
+        if not click.confirm(
+            "prek is required for host development setup. Install it with uv tool install prek?",
+            default=False,
+        ):
             raise click.ClickException("prek is required for host development setup.")
         run_setup_command(["uv", "tool", "install", "prek"], root)
         tool_dir = subprocess.check_output(["uv", "tool", "dir", "--bin"], text=True).strip()

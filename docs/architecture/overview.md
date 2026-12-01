@@ -39,3 +39,10 @@ bibとフォントは読み取り専用。図は書き込み可で、`FIGURES_DI
 依存とCLIエントリポイントはイメージに導入し、実行時のソースはバインドマウントから読む。
 `.dockerignore`は依存メタデータと`src/`だけを許可する。
 結合検証は`scripts/verify-compose.sh`（[SPEC](../SPEC.md)）。
+
+## CI
+
+`.github/workflows/ci.yml`がPR・mainへのpushで実行する。`test`ジョブが`ruff`・`mypy`・`pytest`を、
+`hooks`ジョブが`prek`のeditorconfigと末尾空白などを検査する（`ruff`・`mypy`は`test`と重複するため除外）。
+`ruff`は`prek.toml`と同じ`0.15.0`に固定する。論文は追跡しないため、対象は`src/`・`tools/`・`tests/`・`docs/`。
+Compose設定は`docker compose config`で検査し、Dockerが無い環境ではskipする。

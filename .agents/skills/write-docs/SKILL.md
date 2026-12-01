@@ -33,7 +33,7 @@ description: リポジトリのドキュメント（構成・運用・データ�
 | フォルダ | 作る条件 | 配下のファイル（topic単位の例） | 定義元の例 |
 |---|---|---|---|
 | `architecture/` | 複数コンポーネント・複数環境がある | `overview.md`（構成図・環境比較）、`connection.md`（接続設計）など設計の論点ごと | compose、IaC |
-| `operations/` | コマンド・デプロイ・障害対応がある | `setup.md`、`commands.md`、`deploy.md`、`troubleshooting.md` | Makefile、CI |
+| `operations/` | コマンド・デプロイ・障害対応がある | `setup.md`、`commands.md`、`deploy.md`、`troubleshooting.md` | Makefile／Taskfile.yml、CI |
 | `data-model/` | DB・永続化がある | `er.md`（ER図・オブジェクト一覧）、`tables/<テーブル名>.md`（列・型・NULL・制約・説明・業務ルール） | Prisma、SQLAlchemy、Alembic、SQL |
 | `api/` | HTTP API・公開API・CLIがある | リソース（または機能群）ごとに `<resource>.md`、`errors.md` | OpenAPI、ルート定義、argparse |
 | `configuration/` | 環境変数・設定ファイルが多い | `env-vars.md`、`<設定ファイル>.md`（名前・既定値・必須か・意味） | `.env.example`、設定クラス |

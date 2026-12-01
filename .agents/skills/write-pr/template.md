@@ -60,8 +60,8 @@ Closes #
 - [ ] 実データによる確認
   - input
     ```bash
-    make up
-    make logs
+    task docker:build
+    task compile:pdf paper=<name>
     ```
   - output
     - 対象画面・操作と確認結果を記載（未実施の場合は理由を記載）

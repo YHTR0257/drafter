@@ -17,7 +17,7 @@ PR本文は、マージ時点で正しい**現在の状態**を書く。構成�
 | テンプレート | `.github/pull_request_template.md`（なければ `template.md`） |
 | 直近のマージ済みPR | `gh pr list --state merged --limit 3`、`gh pr view <n> --json body`。節の書き方を揃える |
 | 関連Issue | `gh issue view <n>` で目的と受入条件（AC）を読む |
-| 検証コマンド | `CLAUDE.md` / `AGENTS.md` / `package.json` / `Makefile` から、lint・型チェック・テストのコマンドを探す |
+| 検証コマンド | `CLAUDE.md` / `AGENTS.md` / `package.json` / `Taskfile.yml` から、lint・型チェック・テストのコマンドを探す |
 
 ## 2. 本文の書き方
 

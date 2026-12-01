@@ -8,10 +8,14 @@
 
 | パッケージ | 責務 |
 |---|---|
+| `cli.py` | 統一CLI `drafter`。go-taskの各タスクが呼ぶサブコマンドを定義 |
+| `workspace.py` | setupの前提確認、`.env`のパス設定、論文雛形の作成 |
+| `figures.py` | 図生成。drawio・mermaid・plantuml・pythonを拡張子で判別し、ソース内の出力指定で書き出す |
 | `common/tex_parser.py` | `\input{}` 展開・セクション階層抽出・環境認識・トークン推定。linter/reviewer 共通基盤 |
 | `common/config.py` | `config/drafter.yaml` + 環境変数でLLM設定を管理（オプションC方式） |
 | `converter/pipeline.py` | LaTeX → DOCX。`\input{}` 展開 → 中間 .tex → Pandoc の2段変換 |
 | `converter/config.py` | Pandoc コマンドの組み立てと中間ファイルのパス導出 |
+| `converter/word_template_pipeline.py` | `drafter templates` の実行制御。3体裁のWordテンプレートを出力 |
 | `converter/word_template.py` | Pandoc `--reference-doc` 用 Word テンプレートの組み立て |
 | `linter/pipeline.py` | LaTeX 構文・Pandoc互換チェック。`linter/rules/pandoc_compat.py` にルール実装 |
 | `formatter/pipeline.py` | 行末スペース除去・連続空行正規化・和文約物の正規化（自動修正） |
@@ -21,6 +25,7 @@
 | `reviewer/pipeline.py` | review 全体の実行制御 → `dist/review-report.md` 出力 |
 
 各 pipeline は `python -m drafter.<module>.pipeline` で直接起動できる（click CLI）。
+通常は `task` 経由で `uv run drafter <subcommand>` を使う。
 
 ### Paper structure (`papers/<name>/`)
 

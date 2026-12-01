@@ -67,7 +67,8 @@ task compile:docx paper='日本語の 論文名' format=short     # article | sh
 | `thesis-paper` | `article`の体裁の本文DOCX（図表は除き、captionは本文に残す）と、図表PPTX |
 
 体裁を変えても出力名は同じ`main.docx`で、上書きされる。並列実行しない。
-テンプレートがなければ自動生成する。再生成は`task compile:templates`（図表用PPTXテンプレートも同時に生成する）。
+Wordテンプレートは、なければ自動生成する（再生成は`task compile:templates`）。
+図表用PPTXテンプレートは`task compile:templates`でのみ生成する（`compile:docx`は生成しない）。
 確認事項: `output: dist/main.docx`が表示されること。
 
 図表用PPTXテンプレート（`thesis-paper-template.pptx`）の仕様:
@@ -78,9 +79,10 @@ task compile:docx paper='日本語の 論文名' format=short     # article | sh
 - フォント: Times New Roman、日本語はMS P ゴシック。
 - 配色: 研究室の発表用テンプレート（koizumilab-presen）のテーマ配色。値は`pptx_template.py`の定数。
 - 配置: 図は配置領域の水平・垂直とも中央に置き、1図につきPNGは1枚。縦横比を保って領域内で最大にする
-  （`fit_centered`。キャプション領域は下端から差し引く）。
-- 形式: `thesis-paper-template.pptx`（内部で使う）と、PowerPointのテンプレート形式`thesis-paper-template.potx`を
-  同時に出力する。`.potx`をOfficeのテンプレートフォルダに置くと、PowerPointの「新規」から選べる。
+  （`fit_centered`）。図は下端にcaptionを置き、その上の領域に中央配置する。表はcaptionを上に置く。
+- 形式: 図表PPTX（`main-figures.pptx`）は同じ体裁でメモリ上で組み立てる。`thesis-paper-template.pptx`は
+  編集・参照用で、PowerPointのテンプレート形式`thesis-paper-template.potx`と同時に出力する。
+  `.potx`をOfficeのテンプレートフォルダに置くと、PowerPointの「新規」から選べる。
   macOS: `~/Library/Group Containers/UBF8T346G9.Office/User Content.localized/Templates.localized/`。
 
 ### STEP 3: 本文DOCXと図表PPTXを分けて出力する（thesis-paper）
@@ -102,10 +104,20 @@ task compile:docx paper='日本語の 論文名' format=thesis-paper
   探索先は、論文ディレクトリ、`/workspace/figures`（`FIGURES_DIR`）、`\graphicspath`の各ディレクトリ。
 - 表は`tabular`をPowerPointの表にする。`\multicolumn`は結合し、`\multirow`は文字だけを残す。
   セル内のLaTeXは平文にする（`\textbf`・上付き・下付き・ギリシャ文字など）。
+- 画像はこれらのディレクトリの配下だけを許す。絶対パス、`..`で外へ出る指定、外を指すシンボリックリンクは
+  エラー。壊れたPNG・PNGでないファイル・極端に大きい画像もエラー。
+- 1つの`table`に`tabular`は1つだけ。`subfigure`・`subtable`・`minipage`内の`\caption`など、captionが
+  入れ子の図表は使えない（1枚のPNG・1つの表にまとめる）。
+- `\appendix`以降に`figure`・`table`があるとエラー（付録の番号方式は未対応。図表がなければ問題ない）。
+- 未解決の`\input`があるとエラー（図が黙って欠落するのを防ぐ）。
+- `format=thesis-paper`は`to=docx`でのみ使える（`to=pdf`ではエラー。`paper.yml`の`format`も同じ）。
+- 問題があるとDOCX・PPTXとも出力せず、前回の`dist/main.docx`・`dist/main-figures.pptx`はそのまま残る
+  （Pandocが失敗した場合も同じ）。成功したときだけ、DOCXとPPTXを一緒に更新する。
 - 各スライドの下（表は上）に`Fig. N <caption>`／`Table N <caption>`を置く。
 - DOCXには、図表があった位置に同じ`Fig. N <caption>`／`Table N <caption>`を独立した段落として残す。
   captionはLaTeXのままPandocに渡すので、数式や`\textbf`は変換される。PPTXでは平文にする。
-  `\caption`のない図表は`Fig. N`だけの段落になり、警告を出す（PDFではその図表に番号が付かない）。
+  `\caption`のない図表と`\caption*`は、LaTeXと同じく番号を付けず（カウンターも進めない）、警告を出す。
+  スライドとDOCXには、番号なしのcaption本文だけが出る（`\caption`がなければ何も出ない）。
 
 番号は原稿のカウンター定義に従い、PDFに出る番号と一致する。DOCX内の`\ref`・`\autoref`・
 `\cref`・`\Cref`も同じ番号に置き換える（`Fig. N`／`Table N`）。ただし`図~\ref{}`・`Fig.~\ref{}`のように
@@ -114,10 +126,12 @@ task compile:docx paper='日本語の 論文名' format=thesis-paper
 
 | 原稿の定義 | 番号の例 |
 |---|---|
-| なし | `1`, `2`, `3`（通し番号） |
+| なし（`\chapter`もなし） | `1`, `2`, `3`（通し番号） |
+| なし（`\chapter`あり。book・report系） | `1.1`, `1.2`, `2.1`（章.n。章でリセット） |
 | `\counterwithin{figure}{section}` | `2.1`（節.n）。章がある文書は`1.2.1`（章.節.n） |
 | `\counterwithin{figure}{subsection}` | `1.2.3`（節.項.n）。章がある文書は`1.2.3.4` |
 | `\counterwithin{figure}{subsection}`と`\thefigure`の再定義（下の例） | `3.2.1-4`（章.節.項-n） |
+| `\renewcommand{\thefigure}{\arabic{figure}}`だけ（`\chapter`あり） | `1`, `2`, `1`（表示は変えず、リセットは章ごと） |
 
 ```latex
 \renewcommand{\thefigure}{%
@@ -128,7 +142,9 @@ task compile:docx paper='日本語の 論文名' format=thesis-paper
 - `\renewcommand{\thefigure}`で使えるのは、`\thechapter`・`\thesection`・`\thesubsection`、
   `\arabic{chapter|section|subsection|figure|table}`、`.`や`-`などの文字。
   `\Roman`・`\alph`は解釈できないので、警告して通し番号にする。
-- `\appendix`以降は特別扱いせず、番号が続く（警告を出す）。
+- `\counterwithin*`・`\setcounter`・`\addtocounter`・`\captionof`・`longtable`内の`\caption`は、番号がPDFと
+  ずれうるので警告する。
+- `verbatim`・`lstlisting`・`\newcommand`の本体にある`\begin{figure}`・見出しは数えない。
 - `figure`内にコメント（`%`）で書いた環境は無視する。
 
 確認事項: `main-figures.pptx`のcaptionの番号が、PDFの図表番号と本文DOCXの参照と同じであること。

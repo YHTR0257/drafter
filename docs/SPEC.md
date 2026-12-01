@@ -69,7 +69,7 @@ Pandoc は `\graphicspath` を解釈しないので、`cli.py`の
 #### PPTX テンプレート（図表用）
 
 `task compile:templates` で `templates/pptx/thesis-paper-template.pptx` と、PowerPoint のテンプレート形式
-`.potx`（**gitignore 対象**）も生成する。
+`.potx` も生成する（`templates/pptx/` は **gitignore 対象**）。
 `src/drafter/converter/pptx_template.py` が python-pptx 同梱の既定テンプレートから組み立てる。
 A4 縦（PowerPoint の A4 プリセット 190.5×275.2mm）・各辺 30mm の余白・空白レイアウト「図表」1つだけで、
 プレースホルダーや装飾を持たない。フォントは Times New Roman と MS P ゴシック。
@@ -85,12 +85,18 @@ Pandoc の前に次を行い、`dist/<名前>-figures.pptx` を書き出す。�
 2. 番号は原稿のカウンター定義に従う: `\counterwithin`/`\numberwithin` のリセット階層と
    `\renewcommand{\thefigure}`（`\the<level>`・`\arabic{...}`・文字）を読み、`\chapter`・
    `\section`・`\subsection`（`*`なし）を数える。定義がなければ通し番号。解釈できなければ警告して
-   通し番号。番号は文字列（`3.2.1-4` 等）で持ち、PPTX の caption とDOCX の参照に同じ値を使う。
+   通し番号。`\chapter` がある文書は、LaTeX の既定どおり章でリセットして `<章>.<n>`。キャプションなし・
+   `\caption*` の図表は番号を付けない（カウンターも進めない）。番号は文字列（`3.2.1-4` 等）で持ち、
+   PPTX の caption とDOCX の参照に同じ値を使う。
 3. `\ref`・`\autoref`・`\cref`・`\Cref` を `Fig. N`／`Table N` に置換。直前に「図」「表」「Fig.」
    「Table」がある `\ref` は番号のみ（接頭辞の二重化を避ける）。図表以外のラベルは触らない。
 4. 環境（画像・表）を本文から除き、その位置に `Fig. N <caption>`／`Table N <caption>` を独立した段落
    で残す（caption は LaTeX のまま。`\label` は除く）。DOCX は `template-article.docx` で変換する。
-5. 画像が見つからない・1つの図に複数の画像がある・収まらない表は、全件を列挙して終了する（何も出力しない）。
+5. 画像・図の問題（画像が見つからない・許可外のパス・壊れたPNG・複数の画像・入れ子のcaption・複数の
+   tabular・`\appendix`以降の図表）は全件を列挙して終了する。収まらない表と長すぎるcaptionは、それらを
+   直した後に出る。閉じていない `\begin{figure}` は集計行なしで即終了する。未解決の `\input` もエラー。
+6. DOCX は一時名に書き、Pandoc の成功後に本来の名前へ移す。PPTX はメモリ上で組み立て、その後に書く。
+   失敗時はどちらも更新しない（前回の出力が残る）。`format=thesis-paper` は `--to docx` のみ。
 
 PPTX は `fit_centered` で図を領域の中央に置く。表はネイティブ表で、収まらなければ 11pt から 7pt まで
 縮小する。caption は図が下、表が上。

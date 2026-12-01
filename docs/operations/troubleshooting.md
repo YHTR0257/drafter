@@ -35,8 +35,10 @@
 
 ### thesis-paper（図表PPTX）
 
-エラーは全件を列挙し、`error: N problem(s) in figures and tables; no output was written.`で
-終了する（DOCX・PPTXとも出力しない）。
+画像・図の問題は全件を列挙し、`error: N problem(s) in figures and tables; no output was written;
+existing outputs are not updated (a previous dist/main.docx and ...may remain).`で
+終了する。表が収まらない問題と長すぎるcaptionは、それらを直した後に出る。閉じていない
+`\begin{figure}`は集計行なしで即終了する。いずれもDOCX・PPTXを更新しない（前回の出力が残る）。
 
 - `error: Fig. 1: PNG not found for <指定>`
   - 原因: 画像が見つからない。PNGを探索先（論文ディレクトリ、`FIGURES_DIR`、`\graphicspath`）に置く。
@@ -47,11 +49,39 @@
 - `error: Fig. 1: no \includegraphics found`／`error: Table 1: no tabular found`
   - 原因: 図に画像がない、または表に`tabular`がない。
 - `error: Table 1: table does not fit the slide even at 7 pt (N rows)`
-  - 原因: 表が1スライド（130.5×215.2mm）に収まらない。表を分割する。
+  - 原因: 表がcaptionを除いた領域に収まらない。表を分割する。
+- `error: Fig. 1: caption too long to fit`
+  - 原因: captionがスライドの領域に収まらない。短くする。
+- `error: Fig. 1: image outside the allowed directories: <指定>`
+  - 原因: 絶対パス、`..`で外へ出る指定、外を指すシンボリックリンク。論文ディレクトリ・`FIGURES_DIR`・
+    `\graphicspath`の配下に置く。
+- `error: Fig. 1: invalid image <path>`
+  - 原因: 壊れたPNG、PNGでないファイル（拡張子だけ`.png`）、極端に大きい画像。PNGで書き出し直す。
+- `error: Fig. 1: nested caption (subfigure) is not supported; combine them into one PNG`
+  - 原因: `subfigure`・`subtable`・`minipage`の中の`\caption`、または1つの図表に`\caption`が複数。
+- `error: Table 1: has 2 tabular environments; only one is supported`
+  - 原因: 1つの`table`に`tabular`が複数。表を分ける。
+- `error: Fig. 1: floats after \appendix are not supported`
+  - 原因: `\appendix`以降の図表。付録の番号方式（`A.1`など）は未対応。
+- `error: N \input{} target(s) could not be resolved; figures could be missing. ...`
+  - 原因: 読み込めない`\input`。パスを直す（図が欠落するのを防ぐため、thesis-paperだけエラーにする）。
+- `error: pandoc failed with exit code N. existing outputs are not updated (...)`
+  - 原因: Pandocの失敗。出力は更新されず、前回の`dist/main.docx`・`main-figures.pptx`が残る。
+- `Error: format thesis-paper requires --to docx.`
+  - 原因: `to=pdf`と`format=thesis-paper`の組み合わせ（`paper.yml`の`format`も同じ）。`to=docx`にする。
 - `error: unclosed \begin{figure} at offset N`
   - 原因: `\end{figure}`がない。
-- `warning: Fig. 1: no \caption (it is numbered anyway; the PDF number may differ)`
-  - 原因: `\caption`のない図表。PPTXとDOCXには`Fig. N`だけが出る。captionを付ける。
+- `warning: Fig. (unnumbered, offset N): no \caption (not numbered, as in LaTeX)`／
+  `warning: ...: \caption* is not numbered, as in LaTeX`
+  - 原因: `\caption`のない図表と`\caption*`。LaTeXと同じく番号を付けない（後続の番号は進まない）。
+    スライドとDOCXには番号なしのcaption本文だけが出る。
+- `warning: Fig. 1: unknown LaTeX command \X in caption was dropped`（表のセルは`in cell`）
+  - 原因: 平文化に未対応のコマンド。コマンドは落とし、中身は残す。PPTXで見た目を確認する。
+- `warning: \setcounter{figure} is not followed; numbers may differ from the PDF`／
+  `\addtocounter{...}`／`\counterwithin* resets the counter ...`／
+  `\captionof is not numbered here ...`／
+  `\caption in longtable is not numbered here ...`
+  - 原因: LaTeXの番号とずれうる記述。PDFの番号と見比べる。
 - `warning: undefined label: fig:x`
   - 原因: どこにも`\label`がないラベルへの参照。原文のまま残る。
 - `warning: Table 1: \multicolumn was merged`／`\multirow was flattened to its text`
@@ -59,8 +89,6 @@
 - `warning: \thefigure could not be interpreted; using the default figure numbering`
   - 原因: `\renewcommand{\thefigure}`に`\Roman`・`\alph`などがある。通し番号になるので、PDFの番号と
     異なる。使える記法は[使い方](usage.md)を参照。
-- `warning: \appendix numbering is not supported; numbers continue the main counters`
-  - 原因: 付録の番号方式（`A.1`など）は未対応。
 
 ## Phase 2: .env とマウント
 

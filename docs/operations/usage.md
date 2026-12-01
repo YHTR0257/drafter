@@ -79,6 +79,9 @@ task compile:docx paper='日本語の 論文名' format=short     # article | sh
 - 配色: 研究室の発表用テンプレート（koizumilab-presen）のテーマ配色。値は`pptx_template.py`の定数。
 - 配置: 図は配置領域の水平・垂直とも中央に置き、1図につきPNGは1枚。縦横比を保って領域内で最大にする
   （`fit_centered`。キャプション領域は下端から差し引く）。
+- 形式: `thesis-paper-template.pptx`（内部で使う）と、PowerPointのテンプレート形式`thesis-paper-template.potx`を
+  同時に出力する。`.potx`をOfficeのテンプレートフォルダに置くと、PowerPointの「新規」から選べる。
+  macOS: `~/Library/Group Containers/UBF8T346G9.Office/User Content.localized/Templates.localized/`。
 
 ### STEP 3: 本文DOCXと図表PPTXを分けて出力する（thesis-paper）
 
@@ -157,7 +160,7 @@ task review paper='日本語の 論文名'
 | 校閲 | `review` | `dist/review-report.md` |
 | 図 | `generate:fig` | `FIGURES_DIR`配下の指定先 |
 | Wordテンプレート | `compile:templates` | `templates/msword/` |
-| 図表用PPTXテンプレート | `compile:templates` | `templates/pptx/thesis-paper-template.pptx` |
+| 図表用PPTXテンプレート | `compile:templates` | `templates/pptx/thesis-paper-template.{pptx,potx}` |
 
 一覧は`task --list`、変数は`task help`で確認できる。
 各タスクは、実行前に`task setup`の完了を検証する（不足があれば列挙して止まる）。

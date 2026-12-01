@@ -68,7 +68,8 @@ Pandoc は `\graphicspath` を解釈しないので、`cli.py`の
 
 #### PPTX テンプレート（図表用）
 
-`task compile:templates` で `templates/pptx/thesis-paper-template.pptx`（**gitignore 対象**）も生成する。
+`task compile:templates` で `templates/pptx/thesis-paper-template.pptx` と、PowerPoint のテンプレート形式
+`.potx`（**gitignore 対象**）も生成する。
 `src/drafter/converter/pptx_template.py` が python-pptx 同梱の既定テンプレートから組み立てる。
 A4 縦（PowerPoint の A4 プリセット 190.5×275.2mm）・各辺 30mm の余白・空白レイアウト「図表」1つだけで、
 プレースホルダーや装飾を持たない。フォントは Times New Roman と MS P ゴシック。

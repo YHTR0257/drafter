@@ -23,7 +23,7 @@
 
 `compile:templates`は`uv run drafter templates`をコンテナ内で実行する。
 `word_template_dir`を指定すると`--output-dir`へ渡す。
-同じ実行で、図表用PPTXテンプレート`templates/pptx/thesis-paper-template.pptx`も生成する。
+同じ実行で、図表用PPTXテンプレート`templates/pptx/thesis-paper-template.pptx`と`.potx`も生成する。
 
 論文設定はCLI > 環境変数／`.env` > `paper.yml` > 既定値の順。
 lint失敗・外部ツール失敗は終了コードで呼び出し元へ返す。

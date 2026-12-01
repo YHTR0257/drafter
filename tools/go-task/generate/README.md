@@ -16,7 +16,7 @@
 
 ## 入力
 
-- path: figures/配下のソース（必須）
+- path: `FIGURES_DIR`（既定は`figures/`）配下のソース（必須）
 - generate:fig:<mode>: drawio／mermaid／plantuml／pythonを明示指定
 
 `.drawio`・`.mmd`／`.mermaid`・`.puml`／`.plantuml`・`.py`を判別する。

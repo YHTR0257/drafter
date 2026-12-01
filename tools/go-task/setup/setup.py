@@ -293,10 +293,12 @@ def setup_workspace(root: Path, target_os: str) -> None:
                 r"Windows paths such as C:\Users\name\papers are accepted (converted by wslpath)."
             )
         values: dict[str, str] = {}
-        for key in ("PAPERS_DIR", "BIB_DIR", "FONTS_DIR"):
+        for key in ("PAPERS_DIR", "BIB_DIR", "FONTS_DIR", "FIGURES_DIR"):
             suggestion = defaults.get(key)
             if not suggestion and key == "FONTS_DIR" and profile.font_default:
                 suggestion = profile.font_default if Path(profile.font_default).is_dir() else None
+            if not suggestion and key == "FIGURES_DIR":
+                suggestion = str(root / "figures")
             value = click.prompt(key, default=suggestion or None, type=str)
             values[key] = str(setup_path(value, target_os))
         check_fonts(Path(values["FONTS_DIR"]))

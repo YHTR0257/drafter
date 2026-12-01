@@ -50,7 +50,7 @@ def test_setup_updates_paths(repo: Path, monkeypatch: pytest.MonkeyPatch) -> Non
     (repo / ".env").write_text("OTHER=value\n")
     monkeypatch.setattr(shutil, "which", lambda name: f"/bin/{name}")
     monkeypatch.setattr(setup_mod, "run_setup_command", Mock())
-    paths = [repo / "日本語の 論文", repo / "文献", repo / "fonts"]
+    paths = [repo / "日本語の 論文", repo / "文献", repo / "fonts", repo / "図 置き場"]
     for path in paths:
         path.mkdir()
     answers = "y\n" + "\n".join(str(path) for path in paths) + "\nn\nn\nn\n"
@@ -58,6 +58,38 @@ def test_setup_updates_paths(repo: Path, monkeypatch: pytest.MonkeyPatch) -> Non
     assert result.exit_code == 0, result.output
     values = dotenv_values(repo / ".env")
     assert values["OTHER"] == "value" and values["PAPERS_DIR"] == str(paths[0])
+    assert values["FIGURES_DIR"] == str(paths[3])
+
+
+def test_figures_dir_defaults_to_existing_value_then_repo(
+    repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    kept = repo / "既存の 図"
+    kept.mkdir()
+    (repo / ".env").write_text(f'FIGURES_DIR="{kept}"\n')
+    monkeypatch.setattr(shutil, "which", lambda name: f"/bin/{name}")
+    monkeypatch.setattr(setup_mod, "run_setup_command", Mock())
+    monkeypatch.setattr(setup_mod, "check_figure_tools", lambda *_a: [])
+    dirs = [repo / "p", repo / "b", repo / "f"]
+    for path in dirs:
+        path.mkdir()
+    answers = "y\n" + "\n".join(str(path) for path in dirs) + "\n\nn\nn\nn\n"
+    result = CliRunner().invoke(setup_mod.main, ["--os", "macos"], input=answers)
+    assert result.exit_code == 0, result.output
+    assert dotenv_values(repo / ".env")["FIGURES_DIR"] == str(kept)
+
+
+def test_figures_dir_default_is_repo_figures(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(shutil, "which", lambda name: f"/bin/{name}")
+    monkeypatch.setattr(setup_mod, "run_setup_command", Mock())
+    monkeypatch.setattr(setup_mod, "check_figure_tools", lambda *_a: [])
+    dirs = [repo / "p", repo / "b", repo / "f", repo / "figures"]
+    for path in dirs:
+        path.mkdir()
+    answers = "\n".join(str(path) for path in dirs[:3]) + "\n\nn\nn\nn\n"
+    result = CliRunner().invoke(setup_mod.main, ["--os", "macos"], input=answers)
+    assert result.exit_code == 0, result.output
+    assert dotenv_values(repo / ".env")["FIGURES_DIR"] == str(repo / "figures")
 
 
 def test_windows_path_conversion(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -230,7 +262,9 @@ def test_wsl_font_default_is_suggested(repo: Path, monkeypatch: pytest.MonkeyPat
     papers, bib = repo / "p", repo / "b"
     papers.mkdir()
     bib.mkdir()
-    answers = f"{papers}\n{bib}\n\nn\nn\nn\n"
+    figures = repo / "figs"
+    figures.mkdir()
+    answers = f"{papers}\n{bib}\n\n{figures}\nn\nn\nn\n"
     result = CliRunner().invoke(setup_mod.main, ["--os", "wsl"], input=answers)
     assert result.exit_code == 0, result.output
     assert dotenv_values(repo / ".env")["FONTS_DIR"] == str(windows_fonts)

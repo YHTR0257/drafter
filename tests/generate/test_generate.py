@@ -22,6 +22,11 @@ sys.modules[_spec.name] = figures
 _spec.loader.exec_module(figures)
 
 
+@pytest.fixture(autouse=True)
+def _no_figures_dir(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("FIGURES_DIR", raising=False)
+
+
 def fake_plantuml(payload: bytes = b"<svg/>", returncode: int = 0) -> Mock:
     """A subprocess.run stand-in that writes payload to the stdout stream like plantuml."""
 
@@ -97,7 +102,7 @@ def test_output_must_stay_in_figures(tmp_path: Path) -> None:
     directory.mkdir()
     source = directory / "flow.mmd"
     source.write_text("%% output: ../outside.svg\nflowchart LR\n A --> B\n")
-    with pytest.raises(click.ClickException, match="under figures"):
+    with pytest.raises(click.ClickException, match="under .*figures"):
         figures.render(None, source, tmp_path)
 
 
@@ -243,3 +248,76 @@ def test_plantuml_not_installed_keeps_existing_output(
     )
     assert output.read_bytes() == b"GOOD"
     assert sorted(path.name for path in output.parent.iterdir()) == ["model.puml", "model.svg"]
+
+
+def make_puml(directory: Path, output: str = "model.svg") -> Path:
+    directory.mkdir(parents=True, exist_ok=True)
+    source = directory / "model.puml"
+    source.write_text(f"' output: {output}\n@startuml\nA -> B\n@enduml\n")
+    return source
+
+
+def test_figures_dir_outside_repo_is_used(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    root = tmp_path / "repo"
+    external = tmp_path / "別の 場所" / "図"
+    source = make_puml(external / "概念")
+    monkeypatch.setenv("FIGURES_DIR", str(external))
+    monkeypatch.setattr(subprocess, "run", fake_plantuml(b"<svg>x</svg>"))
+    figures.render(None, source, root)
+    assert (external / "概念" / "model.svg").read_bytes() == b"<svg>x</svg>"
+    assert not (root / "figures").exists()
+
+
+def test_figures_dir_unset_defaults_to_repo_figures(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    source = make_puml(tmp_path / "figures" / "a")
+    monkeypatch.setattr(subprocess, "run", fake_plantuml())
+    figures.render(None, source, tmp_path)
+    assert (tmp_path / "figures" / "a" / "model.svg").is_file()
+
+
+def test_repo_figures_rejected_when_figures_dir_is_set(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    source = make_puml(tmp_path / "figures" / "a")
+    external = tmp_path / "ext"
+    external.mkdir()
+    monkeypatch.setenv("FIGURES_DIR", str(external))
+    with pytest.raises(click.ClickException, match="under"):
+        figures.render(None, source, tmp_path)
+
+
+def test_relative_figures_dir_is_rejected(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    source = make_puml(tmp_path / "figures")
+    monkeypatch.setenv("FIGURES_DIR", "figures")
+    with pytest.raises(click.ClickException, match="absolute"):
+        figures.render(None, source, tmp_path)
+
+
+def test_output_escaping_figures_dir_is_rejected(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    external = tmp_path / "ext"
+    source = make_puml(external / "a", "../../outside.svg")
+    monkeypatch.setenv("FIGURES_DIR", str(external))
+    monkeypatch.setattr(subprocess, "run", fake_plantuml())
+    with pytest.raises(click.ClickException, match="under"):
+        figures.render(None, source, tmp_path)
+    assert not (tmp_path / "outside.svg").exists()
+
+
+def test_symlink_out_of_figures_dir_is_rejected(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    external = tmp_path / "ext"
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    source = make_puml(external / "a")
+    (external / "a" / "link").symlink_to(outside, target_is_directory=True)
+    source.write_text("' output: link/escape.svg\n@startuml\nA -> B\n@enduml\n")
+    monkeypatch.setenv("FIGURES_DIR", str(external))
+    monkeypatch.setattr(subprocess, "run", fake_plantuml())
+    with pytest.raises(click.ClickException, match="under"):
+        figures.render(None, source, tmp_path)
+    assert not (outside / "escape.svg").exists()

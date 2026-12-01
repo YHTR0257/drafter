@@ -1,7 +1,7 @@
 #!/usr/bin/env -S uv run --script
 # /// script
 # requires-python = ">=3.12"
-# dependencies = ["click"]
+# dependencies = ["click", "python-dotenv"]
 # ///
 """Host-side figure generation (run by `task generate:fig*`; no drafter package needed)."""
 
@@ -19,6 +19,7 @@ from pathlib import Path
 from urllib.parse import unquote
 
 import click
+from dotenv import load_dotenv
 
 ROOT = Path(__file__).resolve().parents[3]
 MISSING_TOOLS = {
@@ -46,7 +47,7 @@ def is_inside(path: Path, parent: Path) -> bool:
 def output_path(source: Path, name: str, figures: Path) -> Path:
     output = (source.parent / name).resolve()
     if not is_inside(output, figures) or output.suffix.lower() not in {".svg", ".png", ".pdf"}:
-        raise click.ClickException("output must be an SVG, PNG or PDF path under figures/.")
+        raise click.ClickException(f"output must be an SVG, PNG or PDF path under {figures}.")
     output.parent.mkdir(parents=True, exist_ok=True)
     return output
 
@@ -100,11 +101,22 @@ def render_plantuml(source: Path, output: Path) -> None:
         temporary.unlink(missing_ok=True)
 
 
+def figures_root(root: Path) -> Path:
+    """FIGURES_DIR (absolute path from .env or the environment), else <repo>/figures."""
+    configured = os.environ.get("FIGURES_DIR", "").strip()
+    if not configured:
+        return (root / "figures").resolve()
+    figures = Path(configured).expanduser()
+    if not figures.is_absolute():
+        raise click.ClickException("FIGURES_DIR must be an absolute path.")
+    return figures.resolve()
+
+
 def render(mode: str | None, path: Path, root: Path) -> None:
     source = path.resolve()
-    figures = (root / "figures").resolve()
+    figures = figures_root(root)
     if not source.is_file() or not is_inside(source, figures):
-        raise click.ClickException("Specify an existing source file under figures/.")
+        raise click.ClickException(f"Specify an existing source file under {figures}.")
     expected = {
         "drawio": {".drawio"},
         "mermaid": {".mmd", ".mermaid"},
@@ -197,6 +209,7 @@ def render(mode: str | None, path: Path, root: Path) -> None:
 @click.option("--path", required=True, type=click.Path(path_type=Path))
 def main(mode: str | None, path: Path) -> None:
     """Generate a figure using the source's own output settings."""
+    load_dotenv(ROOT / ".env", override=False, interpolate=False)
     render(mode, path, ROOT)
 
 

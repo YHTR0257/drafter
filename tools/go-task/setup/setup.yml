@@ -1,12 +1,18 @@
 version: '3'
 
 tasks:
-  setup:
-    desc: Set up the repo interactively (os=macos|wsl; Docker and uv required)
-    interactive: true
-    requires:
-      vars:
-        - name: os
-          enum: [macos, wsl]
+  check:
+    desc: Verify the setup, read-only (need=papers,bib,fonts,figures)
+    vars:
+      SCRIPT: '{{.TASKFILE_DIR}}/setup.py'
     cmds:
-      - '{{.DRAFTER}} setup --os {{.os | shellQuote}}'
+      - >-
+        uv run --script {{.SCRIPT | shellQuote}} check
+        {{if .need}}--need {{.need | shellQuote}}{{end}}
+  setup:
+    desc: Set up the repo interactively (OS detected; os=macos|wsl|linux overrides)
+    interactive: true
+    vars:
+      SCRIPT: '{{.TASKFILE_DIR}}/setup.py'
+    cmds:
+      - 'uv run --script {{.SCRIPT | shellQuote}}{{if .os}} --os {{.os | shellQuote}}{{end}}'

@@ -10,8 +10,9 @@ export HOST_UID="$(id -u)"
 export HOST_GID="$(id -g)"
 export PAPERS_DIR="$fixture_dir/papers"
 export BIB_DIR="$fixture_dir/bib"
-export FONTS_DIR="${FONTS_DIR:-$repo_root/.devcontainer/fonts}"
-mkdir -p "$PAPERS_DIR/bib" "$BIB_DIR"
+export FONTS_DIR="${FONTS_DIR:?Set FONTS_DIR to the host font directory}"
+export FIGURES_DIR="$fixture_dir/figures"
+mkdir -p "$PAPERS_DIR/bib" "$BIB_DIR" "$FIGURES_DIR"
 task create:paper "paper=$paper"
 cat > "$PAPERS_DIR/$paper/sections/introduction.tex" <<'TEX'
 \section{Introduction}

@@ -26,3 +26,6 @@ services:
         read_only: true
         bind:
           create_host_path: false
+      - type: bind
+        source: ${FIGURES_DIR:-./figures}
+        target: /workspace/figures

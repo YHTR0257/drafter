@@ -1,0 +1,49 @@
+{
+  "図": {
+    "prefix": "fig",
+    "scope": "latex",
+    "description": "図（画像・キャプション・ラベル）",
+    "body": [
+      "\\begin{figure}[tbp]",
+      "  \\centering",
+      "  \\includegraphics[width=${1:0.8}\\linewidth]{${2:file}}",
+      "  \\caption{${3:キャプション}}",
+      "  \\label{fig:${4:label}}",
+      "\\end{figure}"
+    ]
+  },
+  "表": {
+    "prefix": "tab",
+    "scope": "latex",
+    "description": "表（キャプション・ラベル）",
+    "body": [
+      "\\begin{table}[tbp]",
+      "  \\centering",
+      "  \\caption{${1:キャプション}}",
+      "  \\label{tab:${2:label}}",
+      "  \\begin{tabular}{${3:cc}}",
+      "    \\hline",
+      "    ${4:A} & ${5:B} \\\\\\\\",
+      "    \\hline",
+      "  \\end{tabular}",
+      "\\end{table}"
+    ]
+  },
+  "数式": {
+    "prefix": "eq",
+    "scope": "latex",
+    "description": "番号付き数式（ラベル）",
+    "body": [
+      "\\begin{equation}",
+      "  ${1:E = mc^2}",
+      "  \\label{eq:${2:label}}",
+      "\\end{equation}"
+    ]
+  },
+  "節": {
+    "prefix": "sec",
+    "scope": "latex",
+    "description": "節見出し（ラベル）",
+    "body": ["\\section{${1:見出し}}", "\\label{sec:${2:label}}"]
+  }
+}

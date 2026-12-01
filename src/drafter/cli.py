@@ -1,4 +1,4 @@
-"""Unified host CLI; paper processing runs inside Compose."""
+"""Public CLI: compile, lint, review and templates. Processing runs inside Compose."""
 
 from __future__ import annotations
 
@@ -16,9 +16,14 @@ from dotenv import load_dotenv
 from drafter.converter.pipeline import run as convert
 from drafter.converter.word_template_pipeline import run as generate_templates
 from drafter.linter.pipeline import run as lint_paper
-from drafter.workspace import create_paper, setup_workspace, validate_paper_name
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
+
+
+def validate_paper_name(paper: str) -> None:
+    # Keep in sync with tools/go-task/create/create.py (a self-contained copy).
+    if paper in {"", ".", ".."} or any(c in paper for c in "/\\\n\r\0"):
+        raise click.BadParameter("Use a single directory name (Japanese and spaces are supported).")
 
 
 def execute(args: list[str], env: dict[str, str] | None = None) -> None:
@@ -118,7 +123,7 @@ def paper_directory(paper: str) -> Iterator[dict[str, str]]:
 
 @click.group()
 def main() -> None:
-    """Create, check, review and compile papers. Docker is required for paper processing."""
+    """Check, review and compile papers. Docker is required for paper processing."""
     load_dotenv(REPO_ROOT / ".env", override=False, interpolate=False)
 
 
@@ -236,27 +241,3 @@ def templates(output_dir: Path | None) -> None:
     code = generate_templates(output_dir or REPO_ROOT / "templates/msword")
     if code:
         raise click.exceptions.Exit(code)
-
-
-@main.command("create-paper")
-@click.option("--paper", required=True)
-def create(paper: str) -> None:
-    """Create a new paper skeleton without overwriting existing paths."""
-    create_paper(Path(os.getenv("PAPERS_DIR", str(REPO_ROOT / "papers"))), paper)
-
-
-@main.command("setup")
-@click.option("--os", "target_os", required=True, type=click.Choice(["macos", "wsl"]))
-def setup(target_os: str) -> None:
-    """Check prerequisites and confirm workspace setup steps."""
-    setup_workspace(REPO_ROOT, target_os)
-
-
-@main.command("generate-figure")
-@click.option("--mode", type=click.Choice(["drawio", "mermaid", "plantuml", "python"]))
-@click.option("--path", required=True, type=click.Path(path_type=Path))
-def generate_figure(mode: str | None, path: Path) -> None:
-    """Generate a figure using the source's own output settings (runs on host)."""
-    from drafter.figures import render
-
-    render(mode, path, REPO_ROOT)

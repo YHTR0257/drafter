@@ -5,5 +5,9 @@ tasks:
     desc: Create a new paper skeleton (paper required)
     requires:
       vars: [paper]
+    vars:
+      SCRIPT: '{{.TASKFILE_DIR}}/create.py'
     cmds:
-      - '{{.DRAFTER}} create-paper --paper {{.paper | shellQuote}}'
+      - task: :check
+        vars: {need: 'papers'}
+      - 'uv run --script {{.SCRIPT | shellQuote}} --paper {{.paper | shellQuote}}'

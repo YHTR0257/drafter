@@ -29,7 +29,11 @@ tasks:
     internal: true
     requires:
       vars: [path]
+    vars:
+      SCRIPT: '{{.TASKFILE_DIR}}/generate.py'
     cmds:
+      - task: :check
+        vars: {need: 'figures'}
       - >-
-        {{.DRAFTER}} generate-figure --path {{.path | shellQuote}}
-        {{if .mode}}--mode {{.mode}}{{end}}
+        uv run --script {{.SCRIPT | shellQuote}} --path {{.path | shellQuote}}
+        {{if .mode}}--mode {{.mode | shellQuote}}{{end}}

@@ -5,7 +5,6 @@ reviewer/prompt_builder.py のミラーテスト。
 
 from pathlib import Path
 
-
 from drafter.reviewer.prompt_builder import (
     SYSTEM_PROMPT,
     _label_to_candidates,
@@ -13,7 +12,6 @@ from drafter.reviewer.prompt_builder import (
     load_rules,
 )
 from drafter.reviewer.splitter import Chunk
-
 
 # ---------------------------------------------------------------------------
 # ヘルパー

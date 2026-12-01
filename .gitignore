@@ -41,19 +41,6 @@ templates/msword
 # >>>>>>> LaTeX >>>>>>>>
 
 # <<<<<<< Infrastructure <<<<<<<
-# devcontainer
-.devcontainer/*
-!.devcontainer/devcontainer.json
-!.devcontainer/Dockerfile
-!.devcontainer/docker-compose.yml
-!.devcontainer/post-create.sh
-
-# VS Code
-.vscode/settings.json
-
-# GitHub Codespaces
-.github/codespaces/*
-
 # MacOS
 .DS_Store
 # >>>>>>> Infrastructure >>>>>>>>

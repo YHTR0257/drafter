@@ -5,9 +5,7 @@ common/tex_parser.py のミラーテスト。
 
 from pathlib import Path
 
-
 from drafter.common.tex_parser import Document, Environment, Section, TexParser
-
 
 # ---------------------------------------------------------------------------
 # ヘルパー

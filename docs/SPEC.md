@@ -1,31 +1,14 @@
 # SPEC.md
 
-`drafter` リポジトリの詳細仕様（構成・テスト方針・制約）。日常的なコマンドは [AGENTS.md](AGENTS.md) を参照。
+`drafter` の詳細仕様（実装の補足・テスト方針・制約）。日常的なコマンドは
+[AGENTS.md](../AGENTS.md)、構成は[architecture](architecture/README.md)、運用は
+[operations](operations/README.md)を参照。
 
 ## Architecture
 
 ### Python package (`src/drafter/`)
 
-| パッケージ | 責務 |
-|---|---|
-| `cli.py` | 統一CLI `drafter`。go-taskの各タスクが呼ぶサブコマンドを定義 |
-| `workspace.py` | setupの前提確認、`.env`のパス設定、論文雛形の作成 |
-| `figures.py` | 図生成。drawio・mermaid・plantuml・pythonを拡張子で判別し、ソース内の出力指定で書き出す |
-| `common/tex_parser.py` | `\input{}` 展開・セクション階層抽出・環境認識・トークン推定。linter/reviewer 共通基盤 |
-| `common/config.py` | `config/drafter.yaml` + 環境変数でLLM設定を管理（オプションC方式） |
-| `converter/pipeline.py` | LaTeX → DOCX。`\input{}` 展開 → 中間 .tex → Pandoc の2段変換 |
-| `converter/config.py` | Pandoc コマンドの組み立てと中間ファイルのパス導出 |
-| `converter/word_template_pipeline.py` | `drafter templates` の実行制御。3体裁のWordテンプレートを出力 |
-| `converter/word_template.py` | Pandoc `--reference-doc` 用 Word テンプレートの組み立て |
-| `linter/pipeline.py` | LaTeX 構文・Pandoc互換チェック。`linter/rules/pandoc_compat.py` にルール実装 |
-| `formatter/pipeline.py` | 行末スペース除去・連続空行正規化・和文約物の正規化（自動修正） |
-| `reviewer/splitter.py` | Document をコンテキスト長以内のチャンクに段階分割 |
-| `reviewer/prompt_builder.py` | チャンク + `templates/rules/*.yaml` + 出力指示からプロンプト構築 |
-| `reviewer/client.py` | OpenAI互換APIクライアント（llama.cpp も対応、APIキー不要で動作） |
-| `reviewer/pipeline.py` | review 全体の実行制御 → `dist/review-report.md` 出力 |
-
-各 pipeline は `python -m drafter.<module>.pipeline` で直接起動できる（click CLI）。
-通常は `task` 経由で `uv run drafter <subcommand>` を使う。
+モジュールとファイル別の責務は[Pythonモジュール](architecture/drafter/modules.md)を正とする。
 
 ### Paper structure (`papers/<name>/`)
 
@@ -45,7 +28,7 @@ Shared bibliography lives in `papers/bib/*.bib`.
   同ディレクトリの親に `blackman_diagram.png`（3000 × 2250 px、300 dpi）と SVG を出力。
   Times New Roman 12pt、10 × 7.5 inch。領域説明・線の注釈・目盛を表示し、軸名は省略する。
   座標は横軸 `C12/C11`、縦軸 `C44/C11`。無応力の立方晶を対象とし、結合の説明は定性的。
-  フォントは `.devcontainer/fonts/times*.ttf` またはシステムの Times New Roman を使用する。
+  フォントは `FONTS_DIR` の `times*.ttf` またはシステムの Times New Roman を使用する。
 
 ### Templates (`templates/`)
 
@@ -105,7 +88,7 @@ Pandoc は `\graphicspath` を解釈しないので、`cli.py`の
 
 ### AIエージェント設定
 
-`AGENTS.md` と `.agents/` を正本とし、ツール固有のパスは相対 symlink で共有する。
+`AGENTS.md`（リポジトリ直下）と `.agents/` を正本とし、ツール固有のパスは相対 symlink で共有する。
 編集は常に正本側で行う。
 
 | 正本 | Claude Code | Codex |
@@ -136,31 +119,28 @@ Pandoc は `\graphicspath` を解釈しないので、`cli.py`の
 日本語の箇条書きで `[重要度: 高/中/低]` と修正案を示す。
 構造ルールに加え、専門的な内容の妥当性を評価する。既存の Python レビュー処理は変更しない。
 
-### Fonts
+### Fonts / Task / Compose builds
 
-フォントはホストの`FONTS_DIR`から読み取り専用マウントする。
-`main.tex`は`/usr/share/fonts/ms-fonts/`をfontspec／luatexja-fontspecで参照する。
-
-### Task / Compose builds
-
-- 実行境界・配置は[構成](docs/architecture/overview.md)、
-  各TaskとCLIの対応は[配線表](tools/go-task/README.md)を正とする。
-- `uv run drafter <subcommand>`が公開CLI。`pyproject.toml`のconsole scriptで定義する。
+- フォントの指定・検証: [設定](operations/configuration.md)、[セットアップ](operations/setup.md)。
+- 実行境界・Compose・イメージの配置: [構成](architecture/overview.md)。
+  各TaskとCLIの対応は[配線表](../tools/go-task/README.md)を正とする。
+- 手順: [セットアップ](operations/setup.md)、[使い方](operations/usage.md)、
+  [図生成](operations/figures.md)。
+- `uv run drafter <subcommand>`が公開CLI（`pyproject.toml`のconsole script）。
   論文別設定はCLI側で解決し、Taskは引数を渡す。
-- コンテナは`DRAFTER_IN_CONTAINER=1`で再転送を防止する。
-  ホストのuv環境とイメージ内`/opt/drafter-venv`を分離する。
-- 依存とCLIエントリポイントはイメージに導入し、実行時のソースはバインドマウントから読む。
-  `.dockerignore`は依存メタデータと`src/`だけを許可する。
-- [セットアップ](docs/operations/setup.md)、[Make移行](docs/operations/migration.md)、
-  [図生成](docs/operations/figures.md)を参照。
-- `scripts/verify-compose.sh`は一時ディレクトリの論文をTaskで作成・検査・出力し、
-  PDF／DOCXの3体裁、日本語・空白入りパス、ホスト所有権、任意UID、
-  bib・フォントの読み取り専用マウントを確認する。実論文には触れない。
+- ホスト側の`setup`・`create`・`generate`は`drafter`を経由せず、`tools/go-task/<グループ>/`の
+  `setup.py`・`create.py`・`generate.py`を`uv run --script`（PEP 723のインライン依存）で直接実行する。
+  OS判定とOS別処理は`setup.py`に集約する。
 
 ## Testing
 
 テストは`src/drafter/`の構造をミラーした`tests/drafter/`に配置する。
 Taskの引数転送は`tests/test_taskfile.py`で実CLIを使わず検査する。
+`tools/go-task/<グループ>/*.py`のテストは`tests/setup/`・`tests/create/`・`tests/generate/`に置き、
+`importlib`でスクリプトを読み込む。
+`scripts/verify-compose.sh`は一時ディレクトリの論文をTaskで作成・検査・出力し、
+PDF／DOCXの3体裁、日本語・空白入りパス、ホスト所有権、任意UID、
+bib・フォントの読み取り専用マウントと図のマウントを確認する（`FONTS_DIR`が必要）。実論文には触れない。
 `TASK_BIN`にgo-taskの実行ファイルを指定できる。未導入時はTaskのテストだけスキップする。
 
 ```
@@ -184,6 +164,7 @@ src/drafter/                    tests/drafter/
 - Papers use **LuaLaTeX** (not pdflatex). The `jlreq` document class is used for Japanese
   typesetting.
 - `.tex`, `.pdf`, `.png` files must **not** be committed (enforced by prek hook).
-- Python package requires `>=3.12`; type checking is strict mypy.
+- Python package requires `>=3.12`; type checking is strict mypy
+  （`uv run mypy src tools/go-task/*/*.py`）。
 - `ruff` line length is 100, target version py311.
 - 新しいモジュールを追加したらミラーテストを同時に作成すること。

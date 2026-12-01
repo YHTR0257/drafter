@@ -668,12 +668,14 @@ def build_template(base_docx: bytes, spec: TemplateSpec) -> bytes:
     }
 
     buffer = io.BytesIO()
-    with zipfile.ZipFile(io.BytesIO(base_docx)) as source:
-        with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as target:
-            for item in source.infolist():
-                data = source.read(item.filename)
-                transform = transforms.get(item.filename)
-                if transform is not None:
-                    data = transform(data)
-                target.writestr(item, data)
+    with (
+        zipfile.ZipFile(io.BytesIO(base_docx)) as source,
+        zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as target,
+    ):
+        for item in source.infolist():
+            data = source.read(item.filename)
+            transform = transforms.get(item.filename)
+            if transform is not None:
+                data = transform(data)
+            target.writestr(item, data)
     return buffer.getvalue()

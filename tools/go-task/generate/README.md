@@ -1,12 +1,14 @@
 # generate
 
-定義元: [generate.yml](generate.yml)、[Python CLI](../../../src/drafter/cli.py)。
+定義元: [generate.yml](generate.yml)、[generate.py](generate.py)。
 
-ホストで拡張子を判定し、drawio・mmdc・plantuml・uvを直接起動する。出力名はソース側で指定する。
+`generate.py`は`drafter`パッケージに依存しない単独スクリプト（PEP 723のインライン依存）で、
+`uv run --script`が`click`を取得して実行する。
+拡張子を判定し、drawio・mmdc・plantuml・uvを直接起動する。出力名はソース側で指定する。
 
 | 入口 | 呼び出し | 処理本体 |
 |---|---|---|
-| `generate:fig path=...` | `uv run drafter generate-figure --path ...` | `figures.render` |
+| `generate:fig path=...` | `uv run --script generate.py ...` | [`generate.py`](generate.py) |
 
 [フロー図の編集元](diagrams/flow.drawio)
 
@@ -14,7 +16,7 @@
 
 ## 入力
 
-- path: figures/配下のソース（必須）
+- path: `FIGURES_DIR`（既定は`figures/`）配下のソース（必須）
 - generate:fig:<mode>: drawio／mermaid／plantuml／pythonを明示指定
 
 `.drawio`・`.mmd`／`.mermaid`・`.puml`／`.plantuml`・`.py`を判別する。

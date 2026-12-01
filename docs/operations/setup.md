@@ -1,7 +1,7 @@
 # セットアップ
 
-定義元: [セットアップ処理](../../src/drafter/workspace.py)、
-[CLI](../../src/drafter/cli.py)、[環境変数例](../../.env.example)。
+定義元: [セットアップ処理](../../tools/go-task/setup/setup.py)、
+[Task定義](../../tools/go-task/setup/setup.yml)、[環境変数例](../../.env.example)。
 
 Phase 1で起動環境、Phase 2でOSとパス、Phase 3で依存・ビルドを準備する。
 
@@ -14,7 +14,15 @@ Phase 1で起動環境、Phase 2でOSとパス、Phase 3で依存・ビルドを
 ### STEP 1: Docker・Git・uvを導入する
 
 Docker Compose v2、Git、[uv](https://docs.astral.sh/uv/getting-started/installation/)を事前に用意する。
-WSLではLinux側にuvを入れ、Docker DesktopのWSL連携を有効にする。
+不足していると、setupがOS別の導入手順を表示して終了する。
+
+| OS | Docker | Git | uv |
+|---|---|---|---|
+| macOS | `brew install --cask docker` | `brew install git` | `brew install uv` |
+| WSL | Docker Desktop（WSL連携を有効化） | `sudo apt install git` | 下記スクリプト |
+| Linux | [公式手順](https://docs.docker.com/engine/install/) | `sudo apt install git` | 下記スクリプト |
+
+uvスクリプト: `curl -LsSf https://astral.sh/uv/install.sh | sh`。WSLではLinux側に入れる。
 
 ```bash
 docker compose version
@@ -32,21 +40,31 @@ uv --version
 uv run drafter --help
 ```
 
-確認事項: `setup`・`create-paper`・`compile`などのサブコマンドが表示されること。
+確認事項: `compile`・`lint`・`review`・`templates`が表示されること。
+`setup`・`create`・`generate`は`drafter`のサブコマンドではなく、`tools/go-task/<グループ>/`の
+スクリプトを各Taskが実行する。
 
 ## Phase 2: OSとホストパス
 
-### STEP 1: 対象OSを指定する
+### STEP 1: 対象OSを判定する
+
+OSは実行環境から自動判定する。判定結果は`Detected: <os> (override with os=...)`と表示される。
+
+| 判定 | 条件 |
+|---|---|
+| `macos` | `platform.system()`が`Darwin` |
+| `wsl` | Linuxで`/proc/version`に`microsoft`を含む |
+| `linux` | 上記以外のLinux |
 
 ```bash
-uv run drafter setup --os macos
-# またはWSL内で
-uv run drafter setup --os wsl
+task setup              # 自動判定
+task setup os=wsl       # 上書き（macos | wsl | linux）
+uv run --script tools/go-task/setup/setup.py [--os wsl]   # task未導入のとき
 ```
 
-go-task導入済みなら`task setup os=macos`／`task setup os=wsl`でも同じ処理を実行する。
+Windowsネイティブは対象外。POSIXシェルとDockerのバインドマウントを前提とするため、WSLで実行する。
 確認事項: go-taskやprekの導入前に確認が表示されること。
-macOSのgo-taskは`brew install go-task`、WSLは公式インストーラーを使用する。
+go-taskの導入は、macOSは`brew install go-task`、WSL・Linuxは公式インストーラーを使用する。
 macOSでbrewがない場合は[Homebrew](https://brew.sh/)を事前導入する。
 
 ### STEP 2: ディレクトリを入力する
@@ -55,16 +73,23 @@ macOSでbrewがない場合は[Homebrew](https://brew.sh/)を事前導入する�
 |---|---|
 | `PAPERS_DIR` | 論文ディレクトリ群の親 |
 | `BIB_DIR` | 共有BibTeXファイル群 |
-| `FONTS_DIR` | `times.ttf`・`msmincho.ttc`などのフォント |
+| `FONTS_DIR` | `times.ttf`・`msmincho.ttc`・`msgothic.ttc`を含むフォントのディレクトリ |
+| `FIGURES_DIR` | 図のソースと出力のディレクトリ。既定は`<リポジトリ>/figures` |
 
-macOSは絶対パス、WSLは`C:\Users\name\Documents\papers`などのWindowsパスを入力できる。
+macOS・Linuxは絶対パス、WSLは`C:\Users\name\Documents\papers`などのWindowsパスも入力できる。
 WSLのWindowsパスは`wslpath -u`で変換し、存在確認後に`.env`へ保存する。
 日本語・空白入りパスに対応する。存在しないディレクトリは作成前に確認する。
 既存`.env`は変更するか確認し、変更時も他の設定キーを保持する。
+既存`.env`を維持する場合も、`FIGURES_DIR`（未設定なら`<リポジトリ>/figures`）が無ければ作成する。
+LinuxのDocker Engineは、存在しないマウント元をroot所有で作るため、事前に作成しておく。
 
-確認事項: `.env`に3つのパスがあり、フォント・bibの実体を参照していること。
-フォントファイル自体は利用者が用意する。論文のフォント参照は
+確認事項: `.env`に4つのパスがあり、フォント・bib・図の実体を参照していること。
+`FONTS_DIR`の既定値は、`.env`の既存値、なければWSLの`/mnt/c/Windows/Fonts`（存在する場合）。
+必要なフォント（`times.ttf`・`msmincho.ttc`・`msgothic.ttc`）が`FONTS_DIR`にない場合は、
+ファイル名を挙げて警告する（setupは継続）。macOS・Linuxではフォントを利用者が用意する。
+論文のフォント参照は
 `Path=/usr/share/fonts/ms-fonts/`とする。
+旧版の`Path=/workspace/…/fonts/`は、この値へ書き換える（`main.tex`の`\setmainfont`等）。
 
 ## Phase 3: 開発依存とビルド
 
@@ -92,7 +117,39 @@ task compile:docx paper='日本語の 論文'
 
 ## 前提
 
-対象はmacOSとWSL。uvの初回起動によるPython・依存の取得はsetup開始前に行われる。
+対象はmacOS・WSL・Linux。uvの初回起動によるPython・依存の取得はsetup開始前に行われる。
 API設定は`config/drafter.yaml.example`を参照する。
-draw.io・Mermaid CLI・PlantUMLはホストへ事前導入する。setupでは検証・導入しない。
-[図の生成](figures.md)を参照する。
+
+### 図生成ツール（任意）
+
+最後に`drawio`・`plantuml`・`mmdc`（Mermaid CLI）の有無を確認する。不足は確認のうえ導入する。
+
+| ツール | macOS | WSL・Linux |
+|---|---|---|
+| `drawio` | `brew install --cask drawio` | GitHubの最新リリースから`.deb`（amd64／arm64）を取得し`apt install` |
+| `plantuml` | `brew install plantuml` | `sudo apt install plantuml` |
+| `mmdc` | 手順を表示（`npm install -g @mermaid-js/mermaid-cli`） | 同左 |
+
+`.deb`の取得に失敗する場合や未対応のCPUでは、手順の表示のみ行う。
+WSLのdraw.ioの起動にはWSLg等のLinux GUI実行環境が必要。[図の生成](figures.md)を参照する。
+
+### 検証状況
+
+macOSは実機で確認済み。WSL・Linuxは自動テスト（OS判定・プロファイル切替・導入コマンド）のみで、
+実機は未検証。
+
+## Phase 4: 事前検証
+
+### STEP 1: setupの完了を確認する
+
+```bash
+task check
+```
+
+`compile:*`・`lint`・`review`・`docker:*`・`create:paper`・`generate:*`は、実行前に同じ検証を行う。
+`.env`の有無、`PAPERS_DIR`・`BIB_DIR`・`FONTS_DIR`・`FIGURES_DIR`の設定・絶対パス・存在、
+`FONTS_DIR`の必須フォントを確認し、不足を列挙して終了コード1で止まる。
+導入・作成・書き込みはしない。`FIGURES_DIR`が未設定なら`<リポジトリ>/figures`を確認する。
+タスクごとの要求項目は[配線表](../../tools/go-task/README.md)を参照。
+
+確認事項: 不足があるとき、`Run: task setup`（`task`未導入なら`uv run --script …`）が表示されること。

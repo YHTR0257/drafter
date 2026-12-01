@@ -18,7 +18,7 @@ from collections.abc import Iterator
 
 LINK = re.compile(r"\]\(([^)\s]+)\)")
 ISSUE = re.compile(r"(?<![\w&])#\d{1,4}\b|issues/\d+|pull/\d+")
-FENCE = re.compile(r"```.*?```", re.S)
+FENCE = re.compile(r"```.*?```", re.DOTALL)
 INLINE = re.compile(r"`[^`\n]*`")
 SKIP_DIRS = {"node_modules", ".git", ".venv", ".next", "dist", "build"}
 
@@ -48,7 +48,8 @@ def main() -> None:
         d = os.path.dirname(path)
         if ext == ".md":
             folders_with_md.add(d)
-            text = open(path, encoding="utf-8").read()
+            with open(path, encoding="utf-8") as stream:
+                text = stream.read()
             body = INLINE.sub("", FENCE.sub("", text))
             for m in LINK.finditer(body):
                 t = m.group(1).split("#")[0]
@@ -59,9 +60,8 @@ def main() -> None:
             for i, line in enumerate(body.splitlines(), 1):
                 if ISSUE.search(line):
                     problems.append(f"Issue/PR番号: {path}: {line.strip()[:60]}")
-        elif ext in (".drawio", ".puml", ".mmd"):
-            if not os.path.exists(base + ".svg"):
-                problems.append(f"書き出し漏れ（.svgなし）: {path}")
+        elif ext in (".drawio", ".puml", ".mmd") and not os.path.exists(base + ".svg"):
+            problems.append(f"書き出し漏れ（.svgなし）: {path}")
 
     for d in sorted(folders_with_md):
         if not os.path.exists(os.path.join(d, "README.md")):

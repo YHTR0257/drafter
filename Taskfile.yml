@@ -37,7 +37,7 @@ tasks:
 
         Examples:
           task docker:build
-          task setup os=macos
+          task setup
           task setup os=wsl
           task create:paper paper='日本語の 論文名'
           task compile:pdf paper=my-paper
@@ -63,6 +63,7 @@ tasks:
 
         Host paths: .env (copy .env.example); host UID/GID are detected automatically.
         Paper defaults: <PAPERS_DIR>/<paper>/paper.yml; CLI values take precedence.
-        Setup: os=macos|wsl; path prompts create/update .env after confirmation.
+        Setup: os is detected (macos, wsl or linux); os=... overrides.
+        Setup path prompts create/update .env after confirmation.
         Figures: path only; output names are defined in each source file.
         HELP

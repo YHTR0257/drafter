@@ -29,7 +29,9 @@ ROOT = Path(__file__).resolve().parents[1]
         ("lint", ["paper=sample"], ["lint", "--paper", "sample"]),
         ("review", ["paper=sample"], ["review", "--paper", "sample"]),
         ("create:paper", ["paper=新規論文"], ["create-paper", "--paper", "新規論文"]),
+        ("setup", [], ["setup"]),
         ("setup", ["os=macos"], ["setup", "--os", "macos"]),
+        ("setup", ["os=linux"], ["setup", "--os", "linux"]),
         ("setup", ["os=wsl"], ["setup", "--os", "wsl"]),
         ("generate:fig", ["path=figures/図.mmd"], ["generate-figure", "--path", "figures/図.mmd"]),
         (
@@ -57,7 +59,7 @@ def test_routes(tmp_path: Path, task: str, options: list[str], expected: list[st
     assert json.loads(result.stdout) == ["run", "drafter", *expected]
 
 
-@pytest.mark.parametrize("args", [["compile:pdf"], ["setup"], ["setup", "os=windows"]])
+@pytest.mark.parametrize("args", [["compile:pdf"], ["setup", "os=windows"]])
 def test_required_inputs(args: list[str]) -> None:
     result = subprocess.run([str(TASK_BIN), *args], cwd=ROOT, capture_output=True, timeout=30)
     assert result.returncode != 0

@@ -2,11 +2,7 @@ version: '3'
 
 tasks:
   setup:
-    desc: Set up the repo interactively (os=macos|wsl; Docker and uv required)
+    desc: Set up the repo interactively (OS detected; os=macos|wsl|linux overrides)
     interactive: true
-    requires:
-      vars:
-        - name: os
-          enum: [macos, wsl]
     cmds:
-      - '{{.DRAFTER}} setup --os {{.os | shellQuote}}'
+      - '{{.DRAFTER}} setup{{if .os}} --os {{.os | shellQuote}}{{end}}'

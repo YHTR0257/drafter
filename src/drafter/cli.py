@@ -16,7 +16,7 @@ from dotenv import load_dotenv
 from drafter.converter.pipeline import run as convert
 from drafter.converter.word_template_pipeline import run as generate_templates
 from drafter.linter.pipeline import run as lint_paper
-from drafter.workspace import create_paper, setup_workspace, validate_paper_name
+from drafter.workspace import create_paper, detect_os, setup_workspace, validate_paper_name
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -246,9 +246,17 @@ def create(paper: str) -> None:
 
 
 @main.command("setup")
-@click.option("--os", "target_os", required=True, type=click.Choice(["macos", "wsl"]))
-def setup(target_os: str) -> None:
+@click.option(
+    "--os",
+    "target_os",
+    type=click.Choice(["macos", "wsl", "linux"]),
+    help="Target OS. Detected from the host when omitted.",
+)
+def setup(target_os: str | None) -> None:
     """Check prerequisites and confirm workspace setup steps."""
+    if target_os is None:
+        target_os = detect_os()
+        click.echo(f"Detected: {target_os} (override with os=...)")
     setup_workspace(REPO_ROOT, target_os)
 
 

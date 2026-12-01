@@ -80,6 +80,8 @@ macOS・Linuxは絶対パス、WSLは`C:\Users\name\Documents\papers`などのWi
 WSLのWindowsパスは`wslpath -u`で変換し、存在確認後に`.env`へ保存する。
 日本語・空白入りパスに対応する。存在しないディレクトリは作成前に確認する。
 既存`.env`は変更するか確認し、変更時も他の設定キーを保持する。
+既存`.env`を維持する場合も、`FIGURES_DIR`（未設定なら`<リポジトリ>/figures`）が無ければ作成する。
+LinuxのDocker Engineは、存在しないマウント元をroot所有で作るため、事前に作成しておく。
 
 確認事項: `.env`に4つのパスがあり、フォント・bib・図の実体を参照していること。
 `FONTS_DIR`の既定値は、`.env`の既存値、なければWSLの`/mnt/c/Windows/Fonts`（存在する場合）。

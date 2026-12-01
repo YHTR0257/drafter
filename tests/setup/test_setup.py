@@ -407,3 +407,18 @@ def test_missing_prek_prompt_says_it_is_required(
     result = CliRunner().invoke(setup_mod.main, ["--os", "macos"], input="n\n")
     assert result.exit_code == 1
     assert "prek is required for host development setup. Install it with" in result.output
+
+
+@pytest.mark.parametrize("configured", [False, True])
+def test_setup_creates_missing_figures_dir_when_keeping_env(
+    repo: Path, monkeypatch: pytest.MonkeyPatch, configured: bool
+) -> None:
+    target = repo / "外 図" if configured else repo / "figures"
+    (repo / ".env").write_text(f'FIGURES_DIR="{target}"\n' if configured else "OTHER=value\n")
+    monkeypatch.setattr(shutil, "which", lambda name: f"/bin/{name}")
+    monkeypatch.setattr(setup_mod, "run_setup_command", Mock())
+    monkeypatch.setattr(setup_mod, "check_figure_tools", lambda *_a: [])
+    result = CliRunner().invoke(setup_mod.main, ["--os", "macos"], input="n\nn\nn\nn\n")
+    assert result.exit_code == 0, result.output
+    assert target.is_dir()
+    assert f"Created: {target}" in result.output

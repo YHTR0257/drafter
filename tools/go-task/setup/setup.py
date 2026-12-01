@@ -287,6 +287,11 @@ def setup_workspace(root: Path, target_os: str) -> None:
         fonts = defaults.get("FONTS_DIR")
         if fonts:
             check_fonts(Path(fonts))
+        # Docker would create a missing bind-mount source as root on native Linux.
+        figures = Path(defaults.get("FIGURES_DIR") or root / "figures").expanduser()
+        if figures.is_absolute() and not figures.exists():
+            figures.mkdir(parents=True)
+            click.echo(f"Created: {figures}")
     else:
         if profile.wslpath:
             click.echo(

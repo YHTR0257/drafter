@@ -6,22 +6,28 @@
 
 ![モジュールの依存](diagrams/modules.svg)
 
+`src/drafter/`（コンテナ内の論文処理）:
+
 | モジュール | 責務 | 主な依存 |
 |---|---|---|
 | `cli.py` | 公開コマンド（compile・lint・review・templates）、Compose転送、論文別設定の解決 | 各pipeline |
-| `create.py` | ホスト側の単独スクリプト。論文ひな型生成 | Click・dotenv |
-| `generate.py` | ホスト側の単独スクリプト。拡張子でモードを判別し、ソースの出力指定で図生成ツールを起動 | Click・drawio・plantuml・mmdc・uv |
-| `setup.py` | ホスト側の単独スクリプト。OS判定、ツール導入、フォント検証、`.env`設定 | Click・dotenv |
 | `linter/` | TeX整形とPandoc互換検査 | formatter・common |
-| `formatter/` | 空白・空行・和文約物の正規化 | common |
+| `formatter/` | 空白・空行・和文約物の正規化 | なし |
 | `converter/` | 入力展開・DOCX変換・Wordテンプレート生成 | common・Pandoc |
 | `reviewer/` | 分割・ルール適用・LLM校閲・レポート生成 | common・OpenAI互換API |
-| `common/` | TeX解析とLLM設定 | YAML・環境変数 |
+| `common/` | TeX解析とLLM設定。`common/pipeline.py`は`common: no pipeline to run`を出すだけ | YAML・環境変数 |
 
-`create.py`・`generate.py`・`setup.py`は`tools/go-task/<グループ>/`にある
-（[create](../../../tools/go-task/create/create.py)、
+`tools/go-task/<グループ>/`（ホスト側の単独スクリプト。`src/drafter/`の外）:
+
+| スクリプト | 責務 | 主な依存 |
+|---|---|---|
+| `create/create.py` | 論文ひな型生成 | Click・dotenv |
+| `generate/generate.py` | 拡張子でモードを判別し、ソースの出力指定で図生成ツールを起動 | Click・drawio・plantuml・mmdc・uv |
+| `setup/setup.py` | OS判定、ツール導入、フォント検証、`.env`設定 | Click・dotenv |
+
+スクリプト: [create](../../../tools/go-task/create/create.py)、
 [generate](../../../tools/go-task/generate/generate.py)、
-[setup](../../../tools/go-task/setup/setup.py)）。
+[setup](../../../tools/go-task/setup/setup.py)。
 CLIを経由せず各Taskが`uv run --script`で直接実行する（`drafter`パッケージに依存しない）。
 `src/drafter/`にはコンテナ内の論文処理だけを置く。
 依存方向は呼び出し元から呼び出し先。PDF生成のlatexmk呼び出しはCLIが担当する。

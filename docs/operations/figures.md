@@ -15,19 +15,15 @@
 | `python` | uv | Pythonコードの保存先指定 |
 
 ホストへ事前導入し、PATHから起動できることを前提とする。
-`task setup`は不足を検出し、確認のうえ導入する（macOSは`brew`、WSLは`plantuml`のみ`apt`）。
-WSLの`drawio`は手順の表示のみで、手動で導入する。
-
-| ツール | macOS | WSL（Ubuntu） |
-|---|---|---|
-| `drawio` | `brew install --cask drawio` | 公式の`.deb`を導入。WSLg等が必要 |
-| `plantuml` | `brew install plantuml`（Javaも導入される） | `sudo apt install plantuml`（Java必須） |
-| `mmdc` | `npm install -g @mermaid-js/mermaid-cli` | 同左 |
+`task setup`が不足を検出し、確認のうえ導入する。OS別の導入方法は
+[セットアップ](setup.md)の「図生成ツール」を参照する。
 
 確認: `drawio --version`と`plantuml -version`が実行できること。
 draw.io Desktop 27.0.2以降はページ番号が1始まり。drafterは自動で切り替える。
 PNG出力はPPTX等に貼る用途を想定し、draw.ioは3倍、PlantUMLは300dpiで書き出す。
-WSLでの動作は未検証（#11）。
+WSL・Linuxでの動作は未検証。
+
+`figures/`は`.gitignore`の対象で、図のソースと出力はコミットされない（ローカルのみ）。
 
 ### STEP 2: 出力名をソースに設定する
 

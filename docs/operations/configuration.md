@@ -17,8 +17,17 @@
 | `FONTS_DIR` | フォント。`/usr/share/fonts/ms-fonts`へ読み取り専用でマウント | `/Users/me/fonts` |
 | `HOST_UID`／`HOST_GID` | 出力ファイルの所有者。`task`は自動検出する | `501`／`20` |
 
-`FONTS_DIR`に`times.ttf`・`msmincho.ttc`・`msgothic.ttc`が必要。`main.tex`は
-`Path=/usr/share/fonts/ms-fonts/`で参照する。WSLのパス指定は[セットアップ](setup.md)を参照。
+`main.tex`は`Path=/usr/share/fonts/ms-fonts/`でフォントを参照する。
+WSLのパス指定は[セットアップ](setup.md)を参照。
+
+| フォント | 使う場所 |
+|---|---|
+| `times.ttf`（と`timesbd`・`timesi`・`timesbi`） | 欧文。雛形と既存の論文の両方 |
+| `msmincho.ttc` | 和文（MS明朝）。`task create:paper`が生成する雛形 |
+| `msgothic.ttc` | 和文（MS Pゴシック）。既存の論文（`wccm-paper`・`master-thesis_修士論文`） |
+
+`task setup`は雛形と既存の論文の両方に備え、`times.ttf`・`msmincho.ttc`・`msgothic.ttc`の
+3つを検証する。使わないフォントの警告は、論文の指定に合わせて無視してよい。
 `docker compose`を直接使う場合は`HOST_UID`・`HOST_GID`を`id -u`／`id -g`の値にする。
 確認事項: 3つのパスが実在し、未設定だとComposeが`Set <キー> in .env`で停止すること。
 
@@ -69,3 +78,23 @@ task compile:docx paper=my-paper format=review   # CLIが優先
 | `DRAFTER_LLM_MAX_CONTEXT_TOKENS` | コンテキスト長の上限 | `128000` |
 
 `.env`に書いた値はコンテナへ引き継がれる。確認事項: 実際の接続は本書で検証していない。
+
+## Phase 4: VS Code
+
+### STEP 1: 拡張機能と設定
+
+`.vscode/`は追跡対象。推奨拡張は`James-Yu.latex-workshop`。
+ビルドはコンテナで行うため、ホストでは保存時ビルド・自動クリーンを無効にしている
+（`latex-workshop.latex.autoBuild.run`・`autoClean.run`が`never`）。
+
+入力中の警告は`chktex`で出す。`chktex`は拡張機能に含まれず、ホストのTeX環境が必要。
+
+| OS | 導入 |
+|---|---|
+| macOS | MacTeX／BasicTeXに同梱（`/Library/TeX/texbin/chktex`）。`brew install chktex`は使えない |
+| WSL・Linux | `sudo apt install chktex`（未検証） |
+
+未導入でも編集はでき、lintの警告だけが出ない。
+`latex-workshop.message.latexlog.exclude`は設定しない。LaTeXのログ（ホストでビルドしたとき）の
+エラー・警告をProblemsパネルから除くため、本物の問題まで隠れる。
+確認事項: VS Code上の表示は本書で検証していない。

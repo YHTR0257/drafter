@@ -17,7 +17,7 @@
 | `templates/pandoc/` | Pandocの変換設定 |
 | `templates/msword/` | 生成するWordテンプレート（追跡対象外） |
 | `papers/` | コンテナ内の論文・共有bib。ホスト実体は`.env`で指定 |
-| `figures/` | draw.io・Mermaid・Pythonの図ソースと出力（追跡対象外） |
+| `figures/` | draw.io・PlantUML・Mermaid・Pythonの図ソースと出力（追跡対象外） |
 | `config/` | LLM設定例。実設定は追跡対象外 |
 | `tests/` | Python処理・CLI・Task配線のテスト |
 | `scripts/` | 論文生成の結合検証 |

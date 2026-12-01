@@ -5,7 +5,8 @@ description: 論文用の概念図をdraw.ioまたはPlantUMLで作成し、`tas
 
 # /draw-diagram — 概念図の作成規約
 
-ソースは `figures/<図名>/` に置く。出力名はソース内に書き、Taskには入力パスだけを渡す。
+ソースは `figures/<図名>/` に置く（`figures/` は `.gitignore` 対象で、コミットされない）。
+出力名はソース内に書き、Taskには入力パスだけを渡す。
 詳細は `docs/operations/figures.md`。
 
 ## 1. 形式を選ぶ

@@ -15,6 +15,8 @@
   - 原因: `main_tex`のファイルがない。`main_tex`と`paper.yml`を確認する。
 - `Error: Invalid value: Use a single directory name (Japanese and spaces are supported).`
   - 原因: 論文名に`/`や`..`を含む。階層のない名前にする。
+- `Error: Paper parent directory does not exist: <path>`
+  - 原因: `task create:paper`で、`PAPERS_DIR`のディレクトリが存在しない。`.env`の`PAPERS_DIR`を確認する。
 - `Error: [Errno 17] File exists: <path>`
   - 原因: 同名の論文が既にある。別名にする（既存は上書きされない）。
 
@@ -24,6 +26,8 @@
   - 原因: 体裁名の誤り。3つのいずれかを指定する。
 - `Error: Invalid value for '--skip-lint': '2' is not one of '0', '1'.`
   - 原因: `skip_lint`の値の誤り。`0`か`1`にする。
+- `Error: skip_lint must be '0' or '1'.`／`Error: format must be article, short or review.`
+  - 原因: `paper.yml`の値の誤り。CLIで直接指定した場合の文言（上の2件）とは異なる。
 - `Error: paper.yml must be a mapping with string values.`
   - 原因: 値が数値・真偽値。`skip_lint: "1"`のように文字列にする。
 
@@ -73,11 +77,17 @@
   - 原因: 出力が`figures/`外か、拡張子が違う。`figures/`配下のSVG／PNG／PDFにする。
 - `Error: Specify an existing source file under figures/.`
   - 原因: 入力が`figures/`外か、存在しない。`figures/`配下のファイルを渡す。
-- `Error: [Errno 2] No such file or directory: 'plantuml'`
-  - 原因: `plantuml`が未導入。[図の生成](figures.md)の導入表に従う。
-- `Error: drawio not found. Install draw.io Desktop ...`
+- `Error: plantuml not found. Install PlantUML (see docs/operations/figures.md).`
+  - 原因: `plantuml`が未導入。[セットアップ](setup.md)の導入表に従う。
+- `Error: mmdc not found. Install Mermaid CLI (see docs/operations/figures.md).`
+  - 原因: `mmdc`が未導入。[セットアップ](setup.md)の導入表に従う。
+- `Error: drawio not found. Install draw.io Desktop (see docs/operations/figures.md).`
   - 原因: `drawio`が未導入。導入し、`drawio --version`で確認する。
 - ``Error: Cannot read the version from `drawio --version`.``
   - 原因: `drawio`は起動したが、バージョンを読めない。`drawio --version`を直接実行して確認する。
 
+- `Error: Each draw.io page must have a distinct output path.`
+  - 原因: 複数ページに同じ`output`を指定している。ページごとに別名にする。
+
+PlantUMLの生成に失敗しても、既存の出力ファイルは壊れない（一時ファイルへ書き、成功時だけ置き換える）。
 draw.io Desktopは27.0.2以降でページ番号が1始まり。drafterは自動で切り替える。

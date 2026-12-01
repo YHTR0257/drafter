@@ -87,9 +87,6 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="e9" value="解析する" source="node-formatter" target="node-common" edge="1" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;fontSize=13;fontColor=#000000;strokeColor=#333333;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.5;">
-          <mxGeometry as="geometry" relative="1" />
-        </mxCell>
       </root>
     </mxGraphModel>
   </diagram>

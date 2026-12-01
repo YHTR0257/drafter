@@ -26,8 +26,9 @@ task docker:down
 ```
 
 `Taskfile.yml` includes definitions from `tools/go-task/`; see its README for wiring.
-Tasks call `uv run drafter <subcommand>`, except `task setup`, which runs
-`tools/go-task/setup/setup.py` directly (`uv run --script`). The CLI reads `.env` and detects host UID/GID.
+compile, lint, review and templates call `uv run drafter <subcommand>`; setup, create and
+generate run `tools/go-task/<group>/*.py` directly (`uv run --script`).
+The tasks read `.env` and detect host UID/GID.
 Paper processing runs in Compose; creation, setup and figure generation run on the host.
 Optional `<PAPERS_DIR>/<paper>/paper.yml` provides defaults; CLI values take precedence.
 Setup and repository layout live under `docs/`; README links to them.
@@ -69,7 +70,7 @@ Hooks enforce (defined in `prek.toml`):
 | `check-yaml`, `check-toml` | YAML/TOML の構文チェック |
 | `end-of-file-fixer`, `trailing-whitespace` | 末尾空白・改行の正規化 |
 | `ruff-check --fix`, `ruff-format` | Python lint + 自動修正 + フォーマット |
-| `mypy` | 型チェック（strict）。`additional_dependencies` に `pyyaml types-PyYAML openai click` を指定済み |
+| `mypy` | 型チェック（strict）。`additional_dependencies` に `pyyaml types-PyYAML openai<2 click python-dotenv` を指定済み |
 | `editorconfig-checker` | 行長チェック（100文字） |
 | `forbid-png-pdf-tex` | `.png`, `.pdf`, `.tex` ファイルのコミット禁止 |
 

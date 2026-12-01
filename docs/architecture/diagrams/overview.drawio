@@ -19,7 +19,7 @@
         <mxCell id="node-container" value="Container drafter CLI" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontColor=#000000;fontSize=15;" vertex="1" parent="1">
           <mxGeometry as="geometry" x="940" y="220" width="230" height="80" />
         </mxCell>
-        <mxCell id="node-processing" value="lint / compile / review" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontColor=#000000;fontSize=15;" vertex="1" parent="1">
+        <mxCell id="node-processing" value="lint / compile / review / templates" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontColor=#000000;fontSize=15;" vertex="1" parent="1">
           <mxGeometry as="geometry" x="940" y="400" width="230" height="80" />
         </mxCell>
         <mxCell id="node-artifacts" value="PDF / DOCX / report" style="ellipse;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontColor=#000000;fontSize=15;" vertex="1" parent="1">

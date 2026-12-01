@@ -66,6 +66,14 @@ Pandoc は `\graphicspath` を解釈しないので、`cli.py`の
 | `template-review.docx` | 校閲用。1段組・行番号あり・章見出しのみ採番 | 12pt | 40.1字 | 2.00行 |
 | `template-short.docx` | ショートペーパー。2段組・章節の2階層を採番・改ページなし | 10.5pt | 21.9字 | 1.67行 |
 
+#### PPTX テンプレート（図表用）
+
+`task compile:templates` で `templates/pptx/thesis-paper-template.pptx`（**gitignore 対象**）も生成する。
+`src/drafter/converter/pptx_template.py` が python-pptx 同梱の既定テンプレートから組み立てる。
+A4 縦（PowerPoint の A4 プリセット 190.5×275.2mm）・各辺 30mm の余白・空白レイアウト「図表」1つだけで、
+プレースホルダーや装飾を持たない。フォントは Times New Roman と MS P ゴシック。
+配色は koizumilab-presen のテーマ配色（名前「小泉研」）を定数として持つ。
+
 参考 docx から意図的に変えている組版パラメータ:
 
 - **余白 1440 → 1134（20mm）**。1440 のままだと 12pt 本文で 1 行 37 字しか入らず短い

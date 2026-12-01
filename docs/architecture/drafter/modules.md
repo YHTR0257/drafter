@@ -43,6 +43,7 @@ CLIを経由せず各Taskが`uv run --script`で直接実行する（`drafter`�
 | `converter/config.py` | Pandoc コマンドの組み立てと中間ファイルのパス導出 |
 | `converter/word_template_pipeline.py` | `drafter templates` の実行制御。3体裁のWordテンプレートを出力 |
 | `converter/word_template.py` | Pandoc `--reference-doc` 用 Word テンプレートの組み立て |
+| `converter/pptx_template.py` | 図表用PPTXテンプレート（A4縦・余白30mm）の組み立てと配置領域の算出 |
 | `linter/pipeline.py` | LaTeX 構文・Pandoc互換チェック。`linter/rules/pandoc_compat.py` にルール実装 |
 | `formatter/pipeline.py` | 行末スペース除去・連続空行正規化・和文約物の正規化（自動修正） |
 | `reviewer/splitter.py` | Document をコンテキスト長以内のチャンクに段階分割 |

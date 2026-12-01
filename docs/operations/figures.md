@@ -15,7 +15,8 @@
 | `python` | uv | Pythonコードの保存先指定 |
 
 ホストへ事前導入し、PATHから起動できることを前提とする。
-`task setup`は不足を警告し、導入手順を表示する（導入はしない）。
+`task setup`は不足を検出し、確認のうえ導入する（macOSは`brew`、WSLは`plantuml`のみ`apt`）。
+WSLの`drawio`は手順の表示のみで、手動で導入する。
 
 | ツール | macOS | WSL（Ubuntu） |
 |---|---|---|

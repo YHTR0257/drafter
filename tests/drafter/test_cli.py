@@ -6,6 +6,7 @@ import subprocess
 from pathlib import Path
 from unittest.mock import Mock
 
+import click
 import pytest
 from click.testing import CliRunner
 from dotenv import dotenv_values
@@ -113,6 +114,7 @@ def test_setup_preserves_env(repo: Path, monkeypatch: pytest.MonkeyPatch, target
     monkeypatch.setattr(shutil, "which", lambda name: f"/bin/{name}")
     command = Mock()
     monkeypatch.setattr(workspace, "run_setup_command", command)
+    monkeypatch.setattr(workspace, "check_figure_tools", lambda *_a: [])
     result = CliRunner().invoke(cli.main, ["setup", "--os", target], input="n\nn\nn\nn\n")
     assert result.exit_code == 0, result.output
     assert (repo / ".env").read_text() == "OTHER=value\n"
@@ -179,3 +181,29 @@ def test_check_figure_tools_all_present(
     monkeypatch.setattr(shutil, "which", lambda name: f"/bin/{name}")
     assert workspace.check_figure_tools("macos") == []
     assert capsys.readouterr().out == ""
+
+
+def test_check_figure_tools_installs_on_confirm(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setattr(shutil, "which", lambda _name: None)
+    monkeypatch.setattr(click, "confirm", lambda *_a, **_k: True)
+    command = Mock()
+    monkeypatch.setattr(workspace, "run_setup_command", command)
+    still = workspace.check_figure_tools("macos", tmp_path)
+    assert still == []
+    assert [c.args[0] for c in command.call_args_list] == [
+        ["brew", "install", "--cask", "drawio"],
+        ["brew", "install", "plantuml"],
+    ]
+
+
+def test_check_figure_tools_wsl_drawio_is_manual(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setattr(shutil, "which", lambda _name: None)
+    monkeypatch.setattr(click, "confirm", lambda *_a, **_k: True)
+    command = Mock()
+    monkeypatch.setattr(workspace, "run_setup_command", command)
+    assert workspace.check_figure_tools("wsl", tmp_path) == ["drawio"]
+    assert command.call_args.args[0] == ["sudo", "apt", "install", "-y", "plantuml"]

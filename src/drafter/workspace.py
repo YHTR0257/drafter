@@ -93,16 +93,30 @@ FIGURE_TOOL_HINTS = {
         "plantuml": "sudo apt install plantuml",
     },
 }
+FIGURE_TOOL_COMMANDS = {
+    "macos": {
+        "drawio": ["brew", "install", "--cask", "drawio"],
+        "plantuml": ["brew", "install", "plantuml"],
+    },
+    "wsl": {"plantuml": ["sudo", "apt", "install", "-y", "plantuml"]},
+}
 
 
-def check_figure_tools(target_os: str) -> list[str]:
-    """Report missing optional figure tools; return their names."""
+def check_figure_tools(target_os: str, root: Path | None = None) -> list[str]:
+    """Offer to install missing optional figure tools; return those still missing."""
     missing = [tool for tool in ("drawio", "plantuml") if shutil.which(tool) is None]
+    still_missing = []
     for tool in missing:
-        click.echo(f"Optional: {tool} not found. Install: {FIGURE_TOOL_HINTS[target_os][tool]}")
-    if "plantuml" not in missing and shutil.which("java") is None:
+        command = FIGURE_TOOL_COMMANDS[target_os].get(tool)
+        hint = FIGURE_TOOL_HINTS[target_os][tool]
+        if command and root and click.confirm(f"Install {tool} with `{' '.join(command)}`?"):
+            run_setup_command(command, root)
+        else:
+            click.echo(f"Optional: {tool} not found. Install: {hint}")
+            still_missing.append(tool)
+    if shutil.which("plantuml") and shutil.which("java") is None:
         click.echo("Optional: java not found (required by plantuml).")
-    return missing
+    return still_missing
 
 
 def setup_workspace(root: Path, target_os: str) -> None:
@@ -173,5 +187,5 @@ def setup_workspace(root: Path, target_os: str) -> None:
         run_setup_command(["prek", "install"], root)
     if click.confirm("Build the Docker image now (task docker:build)?", default=False):
         run_setup_command(["task", "docker:build"], root)
-    check_figure_tools(target_os)
+    check_figure_tools(target_os, root)
     click.echo("Setup steps finished. Run task help for commands.")

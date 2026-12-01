@@ -5,4 +5,3 @@
 - [設定](configuration.md)
 - [図の生成](figures.md)
 - [トラブルシューティング](troubleshooting.md)
-- [Makeからの移行](migration.md)

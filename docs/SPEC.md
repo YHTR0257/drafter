@@ -125,7 +125,7 @@ Pandoc は `\graphicspath` を解釈しないので、`cli.py`の
 - 実行境界・Compose・イメージの配置: [構成](architecture/overview.md)。
   各TaskとCLIの対応は[配線表](../tools/go-task/README.md)を正とする。
 - 手順: [セットアップ](operations/setup.md)、[使い方](operations/usage.md)、
-  [Make移行](operations/migration.md)、[図生成](operations/figures.md)。
+  [図生成](operations/figures.md)。
 - `uv run drafter <subcommand>`が公開CLI（`pyproject.toml`のconsole script）。
   論文別設定はCLI側で解決し、Taskは引数を渡す。
 - ホスト側の`setup`・`create`・`generate`は`drafter`を経由せず、`tools/go-task/<グループ>/`の

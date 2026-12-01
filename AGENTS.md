@@ -40,8 +40,8 @@ uv run python -m drafter.<module>   # run a drafter module
 uv run pytest                        # run all tests
 uv run pytest tests/drafter/common/ # run tests for a specific module
 uv run mypy src/ tools/go-task/*/*.py  # type check (strict)
-uv run ruff check --fix src/         # lint
-uv run ruff format src/              # format
+uv run ruff check --fix src tests tools   # lint
+uv run ruff format src tests tools        # format
 ```
 
 ### Paper checks (run on the host)

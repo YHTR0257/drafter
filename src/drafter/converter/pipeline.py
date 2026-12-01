@@ -15,6 +15,8 @@ import click
 
 from drafter.common.tex_parser import TexParser
 from drafter.converter.config import build_expanded_tex_path, build_pandoc_command
+from drafter.converter.pptx_figures import build_deck
+from drafter.converter.thesis_paper import Float, prepare, resolve_image
 
 #: resolve_inputs() が未検出ファイルの位置に埋め込むマーカー。
 _MISSING_INPUT_MARKER = "[ERROR: file not found:"
@@ -43,6 +45,65 @@ def expand_inputs(input_path: Path, output: Path) -> Path:
     return expanded_path
 
 
+def figures_output_path(output: Path) -> Path:
+    """図表 PPTX の出力先（``dist/main.docx`` なら ``dist/main-figures.pptx``）。"""
+    return output.with_name(f"{output.stem}-figures.pptx")
+
+
+def resolve_images(
+    floats: list[Float], search_dirs: list[Path], graphicspath: list[str]
+) -> tuple[dict[int, Path], list[str]]:
+    """図の画像を解決する。見つからないものは全件を列挙して返す。"""
+    images: dict[int, Path] = {}
+    problems: list[str] = []
+    for index, item in enumerate(floats):
+        problems.extend(f"{item.tag}: {p}" for p in item.problems if not p.startswith("warning:"))
+        if item.kind != "figure" or item.image is None:
+            continue
+        found = resolve_image(item.image, search_dirs, graphicspath)
+        if found is None:
+            problems.append(f"{item.tag}: PNG not found for {item.image}")
+        else:
+            images[index] = found
+    return images, problems
+
+
+def build_thesis_paper(
+    expanded_path: Path, output: Path, resource_path: tuple[Path, ...], base_dir: Path
+) -> Path | None:
+    """展開済み TeX から図表 PPTX を作り、本文側を書き戻す。失敗時は ``None``。"""
+    try:
+        result = prepare(expanded_path.read_text(encoding="utf-8"))
+    except ValueError as exc:
+        click.echo(f"error: {exc}", err=True)
+        return None
+    search_dirs = [base_dir, *resource_path]
+    images, problems = resolve_images(result.floats, search_dirs, result.graphicspath)
+    for item in result.floats:
+        for note in item.problems:
+            if note.startswith("warning:"):
+                click.echo(f"warning: {item.tag}: {note[len('warning: ') :]}", err=True)
+    for warning in result.warnings:
+        click.echo(f"warning: {warning}", err=True)
+    deck, fit_problems = build_deck(result.floats, images) if not problems else (b"", [])
+    problems.extend(fit_problems)
+    if problems:
+        for problem in problems:
+            click.echo(f"error: {problem}", err=True)
+        click.echo(
+            f"error: {len(problems)} problem(s) in figures and tables; no output was written.",
+            err=True,
+        )
+        return None
+    target = figures_output_path(output)
+    target.write_bytes(deck)
+    expanded_path.write_text(result.tex, encoding="utf-8")
+    figures = sum(1 for f in result.floats if f.kind == "figure")
+    tables = len(result.floats) - figures
+    click.echo(f"figures: {figures} figure(s), {tables} table(s) -> {target}")
+    return target
+
+
 def run(
     input_path: Path,
     bibliography: tuple[Path, ...],
@@ -50,10 +111,16 @@ def run(
     defaults: Path | None,
     output: Path,
     resource_path: tuple[Path, ...] = (),
+    thesis_paper: bool = False,
 ) -> int:
     output.parent.mkdir(parents=True, exist_ok=True)
     expanded_path = expand_inputs(input_path, output)
     click.echo(f"expand: {input_path} -> {expanded_path}")
+    if thesis_paper and (
+        build_thesis_paper(expanded_path, output, resource_path, input_path.resolve().parent)
+        is None
+    ):
+        return 1
 
     cmd = build_pandoc_command(
         input_path=expanded_path,
@@ -117,6 +184,12 @@ def run(
     type=click.Path(path_type=Path),
     help="Directory to search for images (repeatable).",
 )
+@click.option(
+    "--thesis-paper",
+    "thesis_paper",
+    is_flag=True,
+    help="Also write the figures and tables as a PPTX and remove them from the DOCX.",
+)
 def main(
     input_path: Path,
     bibliography: tuple[Path, ...],
@@ -124,6 +197,7 @@ def main(
     defaults: Path | None,
     output: Path,
     resource_path: tuple[Path, ...],
+    thesis_paper: bool,
 ) -> None:
     exit_code = run(
         input_path=input_path,
@@ -132,6 +206,7 @@ def main(
         defaults=defaults,
         output=output,
         resource_path=resource_path,
+        thesis_paper=thesis_paper,
     )
     if exit_code != 0:
         sys.exit(exit_code)

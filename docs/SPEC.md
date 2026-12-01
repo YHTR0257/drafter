@@ -74,6 +74,25 @@ A4 縦（PowerPoint の A4 プリセット 190.5×275.2mm）・各辺 30mm の�
 プレースホルダーや装飾を持たない。フォントは Times New Roman と MS P ゴシック。
 配色は koizumilab-presen のテーマ配色（名前「小泉研」）を定数として持つ。
 
+#### thesis-paper（本文 DOCX + 図表 PPTX）
+
+`compile:docx format=thesis-paper` は、`\input{}` 展開後の TeX（`dist/<名前>.expanded.tex`）に対して、
+Pandoc の前に次を行い、`dist/<名前>-figures.pptx` を書き出す。実装は
+`converter/thesis_paper.py`（抽出・採番・参照置換・環境除去）と `converter/pptx_figures.py`（組み立て）。
+
+1. `figure`/`table`（`*`付き含む。`%` 内は無視）を出現順に取り出す。1図1PNG・1スライド1件。
+2. 番号は原稿のカウンター定義に従う: `\counterwithin`/`\numberwithin` のリセット階層と
+   `\renewcommand{\thefigure}`（`\the<level>`・`\arabic{...}`・文字）を読み、`\chapter`・
+   `\section`・`\subsection`（`*`なし）を数える。定義がなければ通し番号。解釈できなければ警告して
+   通し番号。番号は文字列（`3.2.1-4` 等）で持ち、PPTX の caption とDOCX の参照に同じ値を使う。
+3. `\ref`・`\autoref`・`\cref`・`\Cref` を `Fig. N`／`Table N` に置換。直前に「図」「表」「Fig.」
+   「Table」がある `\ref` は番号のみ（接頭辞の二重化を避ける）。図表以外のラベルは触らない。
+4. 環境を本文から除き、DOCX は `template-article.docx` で変換する。
+5. 画像が見つからない・subfigure・収まらない表は、全件を列挙して終了する（何も出力しない）。
+
+PPTX は `fit_centered` で図を領域の中央に置く。表はネイティブ表で、収まらなければ 11pt から 7pt まで
+縮小する。caption は図が下、表が上。
+
 参考 docx から意図的に変えている組版パラメータ:
 
 - **余白 1440 → 1134（20mm）**。1440 のままだと 12pt 本文で 1 行 37 字しか入らず短い
@@ -160,6 +179,8 @@ src/drafter/                    tests/drafter/
 ├── formatter/pipeline.py   →   ├── formatter/test_pipeline.py
 ├── linter/rules/pandoc_compat→ ├── linter/rules/test_pandoc_compat.py
 ├── converter/config.py     →   ├── converter/test_config.py（中間ファイルのパス導出含む）
+├── converter/thesis_paper  →   ├── converter/test_thesis_paper.py・test_thesis_pipeline.py
+├── converter/pptx_figures  →   ├── converter/test_pptx_figures.py
 └── converter/word_template →   └── converter/test_word_template.py
 ```
 

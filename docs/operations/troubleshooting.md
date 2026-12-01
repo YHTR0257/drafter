@@ -22,14 +22,42 @@
 
 ### 値の指定
 
-- `Error: Invalid value for '--format': 'foo' is not one of 'article', 'short', 'review'.`
-  - 原因: 体裁名の誤り。3つのいずれかを指定する。
+- `Error: Invalid value for '--format': 'foo' is not one of 'article', 'short', 'review',
+  'thesis-paper'.`
+  - 原因: 体裁名の誤り。4つのいずれかを指定する。
 - `Error: Invalid value for '--skip-lint': '2' is not one of '0', '1'.`
   - 原因: `skip_lint`の値の誤り。`0`か`1`にする。
-- `Error: skip_lint must be '0' or '1'.`／`Error: format must be article, short or review.`
+- `Error: skip_lint must be '0' or '1'.`／
+  `Error: format must be article, short, review or thesis-paper.`
   - 原因: `paper.yml`の値の誤り。CLIで直接指定した場合の文言（上の2件）とは異なる。
 - `Error: paper.yml must be a mapping with string values.`
   - 原因: 値が数値・真偽値。`skip_lint: "1"`のように文字列にする。
+
+### thesis-paper（図表PPTX）
+
+エラーは全件を列挙し、`error: N problem(s) in figures and tables; no output was written.`で
+終了する（DOCX・PPTXとも出力しない）。
+
+- `error: Fig. 1: PNG not found for <指定>`
+  - 原因: 画像が見つからない。PNGを探索先（論文ディレクトリ、`FIGURES_DIR`、`\graphicspath`）に置く。
+    pdf・svgを指定している場合は、同名のPNGが必要。
+- `error: Fig. 1: 2 \includegraphics in one figure (1 figure = 1 PNG): a, b`
+  - 原因: 1つの`figure`に複数の画像（subfigure）。1図1PNGにまとめるか、`figure`を分ける。
+- `error: Fig. 1: no \includegraphics found`／`error: Table 1: no tabular found`
+  - 原因: 図に画像がない、または表に`tabular`がない。
+- `error: Table 1: table does not fit the slide even at 7 pt (N rows)`
+  - 原因: 表が1スライド（130.5×215.2mm）に収まらない。表を分割する。
+- `error: unclosed \begin{figure} at offset N`
+  - 原因: `\end{figure}`がない。
+- `warning: undefined label: fig:x`
+  - 原因: どこにも`\label`がないラベルへの参照。原文のまま残る。
+- `warning: Table 1: \multicolumn was merged`／`\multirow was flattened to its text`
+  - 原因: 結合セルを含む表。PPTX上で結合の見た目を確認する。
+- `warning: \thefigure could not be interpreted; using the default figure numbering`
+  - 原因: `\renewcommand{\thefigure}`に`\Roman`・`\alph`などがある。通し番号になるので、PDFの番号と
+    異なる。使える記法は[使い方](usage.md)を参照。
+- `warning: \appendix numbering is not supported; numbers continue the main counters`
+  - 原因: 付録の番号方式（`A.1`など）は未対応。
 
 ## Phase 2: .env とマウント
 

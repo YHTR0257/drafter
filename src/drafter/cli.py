@@ -132,7 +132,11 @@ def main() -> None:
 @main.command("compile")
 @click.option("--paper", required=True, help="Paper directory name (Japanese/spaces supported).")
 @click.option("--to", type=click.Choice(["pdf", "docx"]), default="pdf", show_default=True)
-@click.option("--format", "layout", type=click.Choice(["article", "short", "review"]))
+@click.option(
+    "--format",
+    "layout",
+    type=click.Choice(["article", "short", "review", "thesis-paper"]),
+)
 @click.option("--main-tex")
 @click.option("--word-template")
 @click.option("--word-template-dir", type=click.Path(path_type=Path))
@@ -175,8 +179,9 @@ def compile_paper(
             execute(["latexmk", "-lualatex", "-output-directory=dist", str(input_path)], env)
             return
         layout = choose("format", layout, config, "article")
-        if layout not in {"article", "short", "review"}:
-            raise click.ClickException("format must be article, short or review.")
+        if layout not in {"article", "short", "review", "thesis-paper"}:
+            raise click.ClickException("format must be article, short, review or thesis-paper.")
+        word_layout = "article" if layout == "thesis-paper" else layout
         template_dir = Path(
             choose(
                 "word_template_dir",
@@ -186,7 +191,7 @@ def compile_paper(
             )
         )
         template = template_dir / choose(
-            "word_template", word_template, config, f"template-{layout}.docx"
+            "word_template", word_template, config, f"template-{word_layout}.docx"
         )
         if not template.exists() and generate_templates(template_dir):
             raise click.exceptions.Exit(1)
@@ -197,6 +202,7 @@ def compile_paper(
             REPO_ROOT / "templates/pandoc/defaults.yaml",
             Path("dist") / input_path.with_suffix(".docx").name,
             (Path.cwd(), REPO_ROOT / "figures"),
+            thesis_paper=layout == "thesis-paper",
         )
         if code:
             raise click.exceptions.Exit(code)

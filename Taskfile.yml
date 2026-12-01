@@ -42,6 +42,7 @@ tasks:
           task create:paper paper='日本語の 論文名'
           task compile:pdf paper=my-paper
           task compile:docx paper=my-paper format=short
+          task compile:docx paper=my-paper format=thesis-paper
           task compile paper=my-paper to=docx
           task lint paper=my-paper
           task review paper=my-paper
@@ -55,7 +56,7 @@ tasks:
         Options:
           paper              Paper directory name under PAPERS_DIR (required)
           to                 pdf (default) or docx; used by task compile
-          format             article (default), short or review; DOCX layout
+          format             article (default), short, review or thesis-paper; DOCX layout
           main_tex           Input file (default: main.tex)
           word_template      Template filename (default: template-<format>.docx)
           word_template_dir  Container template directory

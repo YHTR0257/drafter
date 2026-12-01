@@ -16,7 +16,7 @@
 
 - paper: 論文名（必須）
 - to: pdf／docx（task compileのみ、既定pdf）
-- format: article／short／review（既定article）
+- format: article／short／review／thesis-paper（既定article）。thesis-paperは本文DOCXと図表PPTXを同時に出力
 - main_tex: 入力名（既定main.tex）
 - word_template／word_template_dir: Wordテンプレート
 - skip_lint: 0／1（既定0）

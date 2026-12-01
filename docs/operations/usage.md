@@ -54,7 +54,7 @@ task compile:pdf paper='日本語の 論文名'
 
 ```bash
 task compile:docx paper='日本語の 論文名'                  # 既定: article
-task compile:docx paper='日本語の 論文名' format=short     # article | short | review
+task compile:docx paper='日本語の 論文名' format=short     # article | short | review | thesis-paper
 ```
 
 出力: `<paper>/dist/main.docx`。体裁ごとのWordテンプレートを`--reference-doc`に使う。
@@ -64,6 +64,7 @@ task compile:docx paper='日本語の 論文名' format=short     # article | sh
 | `article` | 1段組、章節項の4階層、章ごとに改ページ |
 | `short` | 2段組、10.5pt、章節の2階層、改ページなし |
 | `review` | 1段組、行間2行、章見出しのみ、行番号あり |
+| `thesis-paper` | `article`の体裁の本文DOCX（図表とcaptionを除く）と、図表PPTX |
 
 体裁を変えても出力名は同じ`main.docx`で、上書きされる。並列実行しない。
 テンプレートがなければ自動生成する。再生成は`task compile:templates`（図表用PPTXテンプレートも同時に生成する）。
@@ -78,6 +79,51 @@ task compile:docx paper='日本語の 論文名' format=short     # article | sh
 - 配色: 研究室の発表用テンプレート（koizumilab-presen）のテーマ配色。値は`pptx_template.py`の定数。
 - 配置: 図は配置領域の水平・垂直とも中央に置き、1図につきPNGは1枚。縦横比を保って領域内で最大にする
   （`fit_centered`。キャプション領域は下端から差し引く）。
+
+### STEP 3: 本文DOCXと図表PPTXを分けて出力する（thesis-paper）
+
+```bash
+task compile:docx paper='日本語の 論文名' format=thesis-paper
+```
+
+出力: `<paper>/dist/main.docx`（`article`の体裁。`figure`・`table`環境とcaptionを除く）と
+`<paper>/dist/main-figures.pptx`（図表を原稿順に1スライド1件で並べる）。
+実行ログに`figures: N figure(s), M table(s) -> dist/main-figures.pptx`が出る。
+
+前提:
+
+- 図は1つの`figure`に`\includegraphics`を1つだけ置く（1図1PNG）。subfigureは使えない。
+- 画像はPNG。拡張子を省くと`.png`を補い、`.pdf`等を指定した場合は同名の`.png`を探す。
+  探索先は、論文ディレクトリ、`/workspace/figures`（`FIGURES_DIR`）、`\graphicspath`の各ディレクトリ。
+- 表は`tabular`をPowerPointの表にする。`\multicolumn`は結合し、`\multirow`は文字だけを残す。
+  セル内のLaTeXは平文にする（`\textbf`・上付き・下付き・ギリシャ文字など）。
+- 各スライドの下（表は上）に`Fig. N <caption>`／`Table N <caption>`を置く。
+
+番号は原稿のカウンター定義に従い、PDFに出る番号と一致する。DOCX内の`\ref`・`\autoref`・
+`\cref`・`\Cref`も同じ番号に置き換える（`Fig. N`／`Table N`）。ただし`図~\ref{}`・`Fig.~\ref{}`のように
+直前に「図」「表」「Fig.」「Table」がある`\ref`は、接頭辞が二重にならないよう番号だけにする。
+図と表は別のカウンターで数える。
+
+| 原稿の定義 | 番号の例 |
+|---|---|
+| なし | `1`, `2`, `3`（通し番号） |
+| `\counterwithin{figure}{section}` | `2.1`（節.n）。章がある文書は`1.2.1`（章.節.n） |
+| `\counterwithin{figure}{subsection}` | `1.2.3`（節.項.n）。章がある文書は`1.2.3.4` |
+| `\counterwithin{figure}{subsection}`と`\thefigure`の再定義（下の例） | `3.2.1-4`（章.節.項-n） |
+
+```latex
+\renewcommand{\thefigure}{%
+  \thechapter.\arabic{section}.\arabic{subsection}-\arabic{figure}}
+```
+
+- `\chapter`・`\section`・`\subsection`を数える。`*`付きは数えない。上位の見出しが変わるとリセットする。
+- `\renewcommand{\thefigure}`で使えるのは、`\thechapter`・`\thesection`・`\thesubsection`、
+  `\arabic{chapter|section|subsection|figure|table}`、`.`や`-`などの文字。
+  `\Roman`・`\alph`は解釈できないので、警告して通し番号にする。
+- `\appendix`以降は特別扱いせず、番号が続く（警告を出す）。
+- `figure`内にコメント（`%`）で書いた環境は無視する。
+
+確認事項: `main-figures.pptx`のcaptionの番号が、PDFの図表番号と本文DOCXの参照と同じであること。
 
 ## Phase 4: 校閲する
 

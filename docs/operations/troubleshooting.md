@@ -42,7 +42,8 @@
   - 原因: 画像が見つからない。PNGを探索先（論文ディレクトリ、`FIGURES_DIR`、`\graphicspath`）に置く。
     pdf・svgを指定している場合は、同名のPNGが必要。
 - `error: Fig. 1: 2 \includegraphics in one figure (1 figure = 1 PNG): a, b`
-  - 原因: 1つの`figure`に複数の画像（subfigure）。1図1PNGにまとめるか、`figure`を分ける。
+  - 原因: 1つの`figure`に画像が複数ある（`minipage`で(a)〜(d)のように並べた図など）。
+    並べた状態を1枚のPNGに書き出して1つの`\includegraphics`にするか、`figure`を分ける。
 - `error: Fig. 1: no \includegraphics found`／`error: Table 1: no tabular found`
   - 原因: 図に画像がない、または表に`tabular`がない。
 - `error: Table 1: table does not fit the slide even at 7 pt (N rows)`

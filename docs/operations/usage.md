@@ -92,7 +92,9 @@ task compile:docx paper='日本語の 論文名' format=thesis-paper
 
 前提:
 
-- 図は1つの`figure`に`\includegraphics`を1つだけ置く（1図1PNG）。subfigureは使えない。
+- 図は1つの`figure`に`\includegraphics`を1つだけ置く（1図1PNG）。
+  1つの図に画像を並べる場合（(a)〜(d)など）は、PowerPoint等で並べて1枚のPNGに書き出し、
+  `minipage`ごと1つの`\includegraphics`に置き換える。
 - 画像はPNG。拡張子を省くと`.png`を補い、`.pdf`等を指定した場合は同名の`.png`を探す。
   探索先は、論文ディレクトリ、`/workspace/figures`（`FIGURES_DIR`）、`\graphicspath`の各ディレクトリ。
 - 表は`tabular`をPowerPointの表にする。`\multicolumn`は結合し、`\multirow`は文字だけを残す。

@@ -5,7 +5,6 @@ linter/rules/pandoc_compat.py のミラーテスト。
 
 from pathlib import Path
 
-
 from drafter.common.tex_parser import Document
 from drafter.linter.rules.pandoc_compat import (
     LintError,
@@ -14,7 +13,6 @@ from drafter.linter.rules.pandoc_compat import (
     _check_unlabeled_equations,
     check_pandoc_compat,
 )
-
 
 # ---------------------------------------------------------------------------
 # ヘルパー

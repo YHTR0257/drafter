@@ -254,7 +254,6 @@ _STANDARD_COMMANDS: frozenset[str] = frozenset(
         "\\graphicspath",
         "\\counterwithin",
         "\\captionsetup",
-        "\\renewcommand",
         "\\thechapter",
         "\\thesection",
         "\\thesubsection",

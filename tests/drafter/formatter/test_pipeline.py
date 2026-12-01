@@ -7,7 +7,6 @@ from pathlib import Path
 
 from drafter.formatter.pipeline import _apply_formatting, format_file
 
-
 # ---------------------------------------------------------------------------
 # _apply_formatting (内部関数)
 # ---------------------------------------------------------------------------

@@ -43,6 +43,7 @@ def test_routes(tmp_path: Path, task: str, options: list[str], expected: list[st
         text=True,
         capture_output=True,
         timeout=30,
+        check=False,
     )
     assert result.returncode == 0, result.stderr
     assert json.loads(result.stdout) == ["run", "drafter", *expected]
@@ -86,6 +87,7 @@ def test_script_tasks_run_from_any_path(
         text=True,
         capture_output=True,
         timeout=30,
+        check=False,
     )
     assert result.returncode == 0, result.stderr
     run, flag, path, *rest = json.loads(result.stdout)
@@ -113,6 +115,7 @@ def test_missing_paper_fails_in_task_layer(tmp_path: Path) -> None:
         text=True,
         capture_output=True,
         timeout=30,
+        check=False,
     )
     assert result.returncode != 0
     assert "paper" in result.stderr
@@ -129,6 +132,7 @@ def test_invalid_os_is_passed_to_the_script(tmp_path: Path) -> None:
         text=True,
         capture_output=True,
         timeout=30,
+        check=False,
     )
     assert result.returncode == 0, result.stderr
     assert json.loads(result.stdout)[-2:] == ["--os", "windows"]
@@ -139,7 +143,12 @@ def test_help_without_configuration(tmp_path: Path) -> None:
     shutil.copytree(ROOT / "tools/go-task", tmp_path / "tools/go-task")
     for args in [[], ["help"], ["--list"]]:
         result = subprocess.run(
-            [str(TASK_BIN), *args], cwd=tmp_path, text=True, capture_output=True, timeout=30
+            [str(TASK_BIN), *args],
+            cwd=tmp_path,
+            text=True,
+            capture_output=True,
+            timeout=30,
+            check=False,
         )
         assert result.returncode == 0, result.stderr
         assert "compile:pdf" in result.stdout and "compile:docx" in result.stdout

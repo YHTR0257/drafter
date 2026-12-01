@@ -137,7 +137,7 @@ def render(mode: str | None, path: Path, root: Path) -> None:
     elif mode in {"mermaid", "plantuml"}:
         marker = "%%" if mode == "mermaid" else "'"
         names = re.findall(
-            rf"^\s*{marker}\s*output:\s*(.+?)\s*$", source.read_text(encoding="utf-8"), re.M
+            rf"^\s*{marker}\s*output:\s*(.+?)\s*$", source.read_text(encoding="utf-8"), re.MULTILINE
         )
         if len(names) != 1:
             raise click.ClickException(f"Set exactly one '{marker} output: filename.svg' comment.")

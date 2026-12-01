@@ -64,7 +64,7 @@ def run(
         resource_path=list(resource_path),
     )
     click.echo(f"run: {' '.join(cmd)}")
-    result = subprocess.run(cmd)
+    result = subprocess.run(cmd, check=False)
     if result.returncode != 0:
         click.echo(
             f"error: pandoc failed with exit code {result.returncode}.",

@@ -50,7 +50,7 @@ class Splitter:
     # ------------------------------------------------------------------
 
     def _split_section(self, sec: Section, parent_label: str) -> list[Chunk]:
-        label = f"{parent_label} > {sec.title}".lstrip(" > ")
+        label = f"{parent_label} > {sec.title}" if parent_label else sec.title
         content = self._section_full_content(sec)
 
         if self._parser.estimate_tokens(content) <= self._max:

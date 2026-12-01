@@ -5,10 +5,10 @@ reviewer/splitter.py のミラーテスト。
 
 from pathlib import Path
 
+import pytest
 
 from drafter.common.tex_parser import Document, Section, TexParser
 from drafter.reviewer.splitter import Chunk, Splitter
-
 
 # ---------------------------------------------------------------------------
 # ヘルパー
@@ -103,6 +103,23 @@ class TestSplitBySections:
         chunks = splitter(max_tokens=1).split(doc)
         labels = [c.label for c in chunks]
         assert any("実験手法" in label for label in labels)
+
+
+class TestSectionLabel:
+    """Pin `Splitter._split_section` labels: top level is the bare title, nested is `a > b`."""
+
+    @pytest.mark.parametrize("title", ["intro", "結果", "Results and discussion"])
+    def test_top_level_label_is_the_title(self, title: str) -> None:
+        label = splitter()._split_section(make_section(title, "x"), parent_label="")[0].label
+        assert label == title
+
+    def test_nested_label_joins_parent_and_title(self) -> None:
+        label = splitter()._split_section(make_section("実験手法", "x"), parent_label="method")
+        assert label[0].label == "method > 実験手法"
+
+    def test_deeply_nested_label(self) -> None:
+        label = splitter()._split_section(make_section("c", "x"), parent_label="a > b")
+        assert label[0].label == "a > b > c"
 
 
 # ---------------------------------------------------------------------------

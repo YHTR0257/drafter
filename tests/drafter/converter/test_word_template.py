@@ -18,6 +18,7 @@ from drafter.converter.word_template import (
     BODY_EN_FONT,
     BODY_JA_FONT,
     BODY_SIZE,
+    COLUMN_SPACE,
     COMPACT_BODY_SIZE,
     DOUBLE_LINE,
     FIRST_LINE_INDENT,
@@ -29,7 +30,6 @@ from drafter.converter.word_template import (
     REFERENCE_LINE_PITCH,
     REVIEW_SPEC,
     SHORT_SPEC,
-    COLUMN_SPACE,
     SUB_HEADING_SIZE,
     TIGHT_LINE_PITCH,
     TOP_HEADING_SIZE,
@@ -215,7 +215,8 @@ def test_build_run_properties_heading_uses_gothic_and_arial() -> None:
 def test_build_run_properties_uses_explicit_fonts_not_theme() -> None:
     """テーマ参照だと環境によってフォントが変わるため実名指定であること。"""
     fonts = _find(build_run_properties(RunFormat(body_fonts=True)), "w:rFonts")
-    assert not any(key.endswith("Theme") for key in fonts.keys())
+    # Element is not a dict: iterating it yields children, so keys() is needed for attributes.
+    assert not any(key.endswith("Theme") for key in fonts.keys())  # noqa: SIM118
 
 
 def test_build_run_properties_without_font_flags_emits_no_fonts() -> None:

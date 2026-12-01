@@ -1,7 +1,7 @@
 # セットアップ
 
-定義元: [セットアップ処理](../../src/drafter/workspace.py)、
-[CLI](../../src/drafter/cli.py)、[環境変数例](../../.env.example)。
+定義元: [セットアップ処理](../../tools/go-task/setup/setup.py)、
+[Task定義](../../tools/go-task/setup/setup.yml)、[環境変数例](../../.env.example)。
 
 Phase 1で起動環境、Phase 2でOSとパス、Phase 3で依存・ビルドを準備する。
 
@@ -40,7 +40,8 @@ uv --version
 uv run drafter --help
 ```
 
-確認事項: `setup`・`create-paper`・`compile`などのサブコマンドが表示されること。
+確認事項: `create-paper`・`compile`などのサブコマンドが表示されること。
+`setup`は`drafter`のサブコマンドではなく、`tools/go-task/setup/setup.py`を`task setup`が実行する。
 
 ## Phase 2: OSとホストパス
 
@@ -57,7 +58,7 @@ OSは実行環境から自動判定する。判定結果は`Detected: <os> (over
 ```bash
 task setup              # 自動判定
 task setup os=wsl       # 上書き（macos | wsl | linux）
-uv run drafter setup [--os wsl]   # task未導入のとき
+uv run --script tools/go-task/setup/setup.py [--os wsl]   # task未導入のとき
 ```
 
 Windowsネイティブは対象外。POSIXシェルとDockerのバインドマウントを前提とするため、WSLで実行する。

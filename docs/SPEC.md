@@ -128,11 +128,14 @@ Pandoc は `\graphicspath` を解釈しないので、`cli.py`の
   [Make移行](operations/migration.md)、[図生成](operations/figures.md)。
 - `uv run drafter <subcommand>`が公開CLI（`pyproject.toml`のconsole script）。
   論文別設定はCLI側で解決し、Taskは引数を渡す。
+- `task setup`だけは`drafter`を経由せず、`tools/go-task/setup/setup.py`を
+  `uv run --script`（PEP 723のインライン依存）で直接実行する。OS判定とOS別処理はこのスクリプトに集約する。
 
 ## Testing
 
 テストは`src/drafter/`の構造をミラーした`tests/drafter/`に配置する。
 Taskの引数転送は`tests/test_taskfile.py`で実CLIを使わず検査する。
+`tools/go-task/setup/setup.py`のテストは`tests/setup/`に置き、`importlib`でスクリプトを読み込む。
 `scripts/verify-compose.sh`は一時ディレクトリの論文をTaskで作成・検査・出力し、
 PDF／DOCXの3体裁、日本語・空白入りパス、ホスト所有権、任意UID、
 bib・フォントの読み取り専用マウントを確認する（`FONTS_DIR`が必要）。実論文には触れない。
@@ -159,6 +162,7 @@ src/drafter/                    tests/drafter/
 - Papers use **LuaLaTeX** (not pdflatex). The `jlreq` document class is used for Japanese
   typesetting.
 - `.tex`, `.pdf`, `.png` files must **not** be committed (enforced by prek hook).
-- Python package requires `>=3.12`; type checking is strict mypy.
+- Python package requires `>=3.12`; type checking is strict mypy
+  （`uv run mypy src tools/go-task/setup/setup.py`）。
 - `ruff` line length is 100, target version py311.
 - 新しいモジュールを追加したらミラーテストを同時に作成すること。

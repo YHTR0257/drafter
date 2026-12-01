@@ -4,5 +4,7 @@ tasks:
   setup:
     desc: Set up the repo interactively (OS detected; os=macos|wsl|linux overrides)
     interactive: true
+    vars:
+      SCRIPT: '{{.TASKFILE_DIR}}/setup.py'
     cmds:
-      - '{{.DRAFTER}} setup{{if .os}} --os {{.os | shellQuote}}{{end}}'
+      - 'uv run --script {{.SCRIPT | shellQuote}}{{if .os}} --os {{.os | shellQuote}}{{end}}'

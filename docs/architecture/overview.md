@@ -24,7 +24,8 @@
 
 ## 実行境界
 
-Taskから`uv run drafter <subcommand>`を呼ぶ。create-paper・setup・generate-figureはホストで実行する。
+Taskから`uv run drafter <subcommand>`を呼ぶ。create-paper・generate-figureはホストで実行する。
+`task setup`は`uv run drafter`を経由せず、`tools/go-task/setup/setup.py`を`uv run --script`で直接実行する。
 compile・lint・review・templatesは、ホストCLIがComposeへ引き渡し、コンテナCLIが処理する。
 `DRAFTER_IN_CONTAINER=1`で再転送を防ぐ。この値はコンテナイメージで設定する。
 

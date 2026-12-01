@@ -14,7 +14,7 @@ in this repository. `CLAUDE.md` is a symlink to this file; edit `AGENTS.md`.
 ```bash
 task --list                         # list available tasks
 task help                           # commands, examples and variables
-task setup os=macos                 # or os=wsl; interactive setup
+task setup                          # OS auto-detected (os=macos|wsl|linux overrides)
 task create:paper paper=<paper-name>
 task docker:build                   # build the Docker image
 task docker:up                      # start an idle container (optional)
@@ -26,7 +26,8 @@ task docker:down
 ```
 
 `Taskfile.yml` includes definitions from `tools/go-task/`; see its README for wiring.
-Tasks call `uv run drafter <subcommand>`. The CLI reads `.env` and detects host UID/GID.
+Tasks call `uv run drafter <subcommand>`, except `task setup`, which runs
+`tools/go-task/setup/setup.py` directly (`uv run --script`). The CLI reads `.env` and detects host UID/GID.
 Paper processing runs in Compose; creation, setup and figure generation run on the host.
 Optional `<PAPERS_DIR>/<paper>/paper.yml` provides defaults; CLI values take precedence.
 Setup and repository layout live under `docs/`; README links to them.
@@ -37,7 +38,7 @@ Setup and repository layout live under `docs/`; README links to them.
 uv run python -m drafter.<module>   # run a drafter module
 uv run pytest                        # run all tests
 uv run pytest tests/drafter/common/ # run tests for a specific module
-uv run mypy src/                     # type check (strict)
+uv run mypy src/ tools/go-task/setup/setup.py  # type check (strict)
 uv run ruff check --fix src/         # lint
 uv run ruff format src/              # format
 ```

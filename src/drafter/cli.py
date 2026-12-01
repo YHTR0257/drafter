@@ -16,7 +16,7 @@ from dotenv import load_dotenv
 from drafter.converter.pipeline import run as convert
 from drafter.converter.word_template_pipeline import run as generate_templates
 from drafter.linter.pipeline import run as lint_paper
-from drafter.workspace import create_paper, detect_os, setup_workspace, validate_paper_name
+from drafter.workspace import create_paper, validate_paper_name
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -243,28 +243,3 @@ def templates(output_dir: Path | None) -> None:
 def create(paper: str) -> None:
     """Create a new paper skeleton without overwriting existing paths."""
     create_paper(Path(os.getenv("PAPERS_DIR", str(REPO_ROOT / "papers"))), paper)
-
-
-@main.command("setup")
-@click.option(
-    "--os",
-    "target_os",
-    type=click.Choice(["macos", "wsl", "linux"]),
-    help="Target OS. Detected from the host when omitted.",
-)
-def setup(target_os: str | None) -> None:
-    """Check prerequisites and confirm workspace setup steps."""
-    if target_os is None:
-        target_os = detect_os()
-        click.echo(f"Detected: {target_os} (override with os=...)")
-    setup_workspace(REPO_ROOT, target_os)
-
-
-@main.command("generate-figure")
-@click.option("--mode", type=click.Choice(["drawio", "mermaid", "plantuml", "python"]))
-@click.option("--path", required=True, type=click.Path(path_type=Path))
-def generate_figure(mode: str | None, path: Path) -> None:
-    """Generate a figure using the source's own output settings (runs on host)."""
-    from drafter.figures import render
-
-    render(mode, path, REPO_ROOT)

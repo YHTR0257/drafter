@@ -29,10 +29,6 @@ ROOT = Path(__file__).resolve().parents[1]
         ("lint", ["paper=sample"], ["lint", "--paper", "sample"]),
         ("review", ["paper=sample"], ["review", "--paper", "sample"]),
         ("create:paper", ["paper=新規論文"], ["create-paper", "--paper", "新規論文"]),
-        ("setup", [], ["setup"]),
-        ("setup", ["os=macos"], ["setup", "--os", "macos"]),
-        ("setup", ["os=linux"], ["setup", "--os", "linux"]),
-        ("setup", ["os=wsl"], ["setup", "--os", "wsl"]),
         ("generate:fig", ["path=figures/図.mmd"], ["generate-figure", "--path", "figures/図.mmd"]),
         (
             "generate:fig:plantuml",
@@ -57,6 +53,35 @@ def test_routes(tmp_path: Path, task: str, options: list[str], expected: list[st
     )
     assert result.returncode == 0, result.stderr
     assert json.loads(result.stdout) == ["run", "drafter", *expected]
+
+
+@pytest.mark.parametrize(
+    ("options", "expected"),
+    [([], []), (["os=macos"], ["--os", "macos"]), (["os=wsl"], ["--os", "wsl"])],
+)
+def test_setup_runs_script_from_any_path(
+    tmp_path: Path, options: list[str], expected: list[str]
+) -> None:
+    project = tmp_path / "日本語の 作業場"
+    project.mkdir()
+    shutil.copy(ROOT / "Taskfile.yml", project)
+    shutil.copytree(ROOT / "tools/go-task", project / "tools/go-task")
+    stub = tmp_path / "uv"
+    stub.write_text("#!/usr/bin/env python3\nimport json, sys\nprint(json.dumps(sys.argv[1:]))\n")
+    stub.chmod(0o755)
+    result = subprocess.run(
+        [str(TASK_BIN), "setup", *options],
+        cwd=project,
+        env={**os.environ, "PATH": f"{tmp_path}:{os.environ['PATH']}"},
+        text=True,
+        capture_output=True,
+        timeout=30,
+    )
+    assert result.returncode == 0, result.stderr
+    run, flag, script, *rest = json.loads(result.stdout)
+    assert (run, flag) == ("run", "--script")
+    assert Path(script).resolve() == (project / "tools/go-task/setup/setup.py").resolve()
+    assert rest == expected
 
 
 @pytest.mark.parametrize("args", [["compile:pdf"], ["setup", "os=windows"]])

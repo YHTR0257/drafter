@@ -168,6 +168,9 @@ def compile_paper(
         skip = choose("skip_lint", skip_lint, config, "0")
         if skip not in {"0", "1"}:
             raise click.ClickException("skip_lint must be '0' or '1'.")
+        layout = choose("format", layout, config, "article")
+        if to == "pdf" and layout == "thesis-paper":
+            raise click.ClickException("format thesis-paper requires --to docx.")
         if skip == "1":
             click.echo("lint: skipped explicitly (skip_lint=1)", err=True)
         elif lint_paper(input_path):
@@ -178,7 +181,6 @@ def compile_paper(
             env["BIBINPUTS"] = str(REPO_ROOT / "papers/bib") + os.pathsep
             execute(["latexmk", "-lualatex", "-output-directory=dist", str(input_path)], env)
             return
-        layout = choose("format", layout, config, "article")
         if layout not in {"article", "short", "review", "thesis-paper"}:
             raise click.ClickException("format must be article, short, review or thesis-paper.")
         word_layout = "article" if layout == "thesis-paper" else layout

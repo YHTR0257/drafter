@@ -137,3 +137,23 @@ def test_text_lines_counts_cjk_as_full_width() -> None:
     assert text_lines("a" * 10, width, 12) == 1
     assert text_lines("あ" * 100, width, 12) > text_lines("a" * 100, width, 12)
     assert caption_height("a", width) > 0
+
+
+def test_a_caption_too_long_for_the_slide_is_a_problem_not_a_value_error(tmp_path: Path) -> None:
+    floats = [_figure("long caption " * 5000)]
+    number_floats(floats)
+    blob, problems = build_deck(floats, {0: _png(tmp_path / "f.png", (50, 50))})
+    assert problems == ["Fig. 1: caption too long to fit"]
+    assert len(_open(blob).slides) == 0
+
+
+def test_a_figure_without_any_text_gets_no_caption_box(tmp_path: Path) -> None:
+    item = _figure("")
+    item.numbered = False
+    blob, problems = build_deck([item], {0: _png(tmp_path / "f.png", (400, 200))})
+    slide = _open(blob).slides[0]
+    assert problems == []
+    assert [s for s in slide.shapes if s.has_text_frame] == []
+    (picture,) = list(slide.shapes)
+    area = figure_area()
+    assert picture.top - area.top == area.top + area.height - (picture.top + picture.height)

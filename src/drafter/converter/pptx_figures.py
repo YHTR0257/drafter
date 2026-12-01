@@ -60,14 +60,15 @@ def _add_caption(slide: Any, item: Float, box: Area) -> None:
     frame.word_wrap = True
     frame.margin_left = frame.margin_right = frame.margin_top = frame.margin_bottom = 0
     paragraph = frame.paragraphs[0]
-    label = paragraph.add_run()
-    label.text = item.tag
-    label.font.bold = True
-    label.font.size = Pt(CAPTION_PT)
-    _theme_font(label)
+    if item.tag:
+        label = paragraph.add_run()
+        label.text = item.tag
+        label.font.bold = True
+        label.font.size = Pt(CAPTION_PT)
+        _theme_font(label)
     if item.caption:
         body = paragraph.add_run()
-        body.text = " " + item.caption
+        body.text = (" " if item.tag else "") + item.caption
         body.font.size = Pt(CAPTION_PT)
         _theme_font(body)
 
@@ -134,7 +135,7 @@ def _add_table(slide: Any, item: Float, body: Area) -> str | None:
 
 
 def build_deck(floats: list[Float], images: dict[int, Path]) -> tuple[bytes, list[str]]:
-    """図表を原稿順に1スライド1件で並べた PPTX を返す。(バイト列, 収まらない表の問題) を返す。
+    """図表を原稿順に1スライド1件で並べた PPTX を返す。(バイト列, 収まらない表・長すぎる caption などの問題) を返す。
 
     Args:
         floats: 採番済みの図表（原稿順）。
@@ -145,16 +146,24 @@ def build_deck(floats: list[Float], images: dict[int, Path]) -> tuple[bytes, lis
     area = figure_area()
     problems: list[str] = []
     for index, item in enumerate(floats):
-        slide = prs.slides.add_slide(layout)
         text = f"{item.tag} {item.caption}".strip()
-        caption_box, body = _split_area(item, area, caption_height(text, area.width))
-        _add_caption(slide, item, caption_box)
+        height = caption_height(text, area.width) if text else 0
+        if height >= area.height:
+            problems.append(f"{item.name}: caption too long to fit")
+            continue
+        slide = prs.slides.add_slide(layout)
+        caption_box, body = _split_area(item, area, height)
+        if text:
+            _add_caption(slide, item, caption_box)
         if item.kind == "figure":
-            _add_figure(slide, images[index], body)
+            try:
+                _add_figure(slide, images[index], body)
+            except ValueError as exc:
+                problems.append(f"{item.name}: {exc}")
         else:
             reason = _add_table(slide, item, body)
             if reason:
-                problems.append(f"{item.tag}: {reason}")
+                problems.append(f"{item.name}: {reason}")
     out = io.BytesIO()
     prs.save(out)
     return out.getvalue(), problems

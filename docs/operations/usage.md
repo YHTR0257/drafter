@@ -64,7 +64,7 @@ task compile:docx paper='日本語の 論文名' format=short     # article | sh
 | `article` | 1段組、章節項の4階層、章ごとに改ページ |
 | `short` | 2段組、10.5pt、章節の2階層、改ページなし |
 | `review` | 1段組、行間2行、章見出しのみ、行番号あり |
-| `thesis-paper` | `article`の体裁の本文DOCX（図表とcaptionを除く）と、図表PPTX |
+| `thesis-paper` | `article`の体裁の本文DOCX（図表は除き、captionは本文に残す）と、図表PPTX |
 
 体裁を変えても出力名は同じ`main.docx`で、上書きされる。並列実行しない。
 テンプレートがなければ自動生成する。再生成は`task compile:templates`（図表用PPTXテンプレートも同時に生成する）。
@@ -86,7 +86,7 @@ task compile:docx paper='日本語の 論文名' format=short     # article | sh
 task compile:docx paper='日本語の 論文名' format=thesis-paper
 ```
 
-出力: `<paper>/dist/main.docx`（`article`の体裁。`figure`・`table`環境とcaptionを除く）と
+出力: `<paper>/dist/main.docx`（`article`の体裁。`figure`・`table`の画像と表は除き、captionは元の位置に残す）と
 `<paper>/dist/main-figures.pptx`（図表を原稿順に1スライド1件で並べる）。
 実行ログに`figures: N figure(s), M table(s) -> dist/main-figures.pptx`が出る。
 
@@ -100,6 +100,9 @@ task compile:docx paper='日本語の 論文名' format=thesis-paper
 - 表は`tabular`をPowerPointの表にする。`\multicolumn`は結合し、`\multirow`は文字だけを残す。
   セル内のLaTeXは平文にする（`\textbf`・上付き・下付き・ギリシャ文字など）。
 - 各スライドの下（表は上）に`Fig. N <caption>`／`Table N <caption>`を置く。
+- DOCXには、図表があった位置に同じ`Fig. N <caption>`／`Table N <caption>`を独立した段落として残す。
+  captionはLaTeXのままPandocに渡すので、数式や`\textbf`は変換される。PPTXでは平文にする。
+  `\caption`のない図表は`Fig. N`だけの段落になり、警告を出す（PDFではその図表に番号が付かない）。
 
 番号は原稿のカウンター定義に従い、PDFに出る番号と一致する。DOCX内の`\ref`・`\autoref`・
 `\cref`・`\Cref`も同じ番号に置き換える（`Fig. N`／`Table N`）。ただし`図~\ref{}`・`Fig.~\ref{}`のように

@@ -50,6 +50,8 @@
   - 原因: 表が1スライド（130.5×215.2mm）に収まらない。表を分割する。
 - `error: unclosed \begin{figure} at offset N`
   - 原因: `\end{figure}`がない。
+- `warning: Fig. 1: no \caption (it is numbered anyway; the PDF number may differ)`
+  - 原因: `\caption`のない図表。PPTXとDOCXには`Fig. N`だけが出る。captionを付ける。
 - `warning: undefined label: fig:x`
   - 原因: どこにも`\label`がないラベルへの参照。原文のまま残る。
 - `warning: Table 1: \multicolumn was merged`／`\multirow was flattened to its text`

@@ -159,8 +159,19 @@ def test_end_to_end_docx_and_pptx(paper: Path) -> None:
     text = re.sub(r"<[^>]+>", "", document)
     assert "本文の最初の段落です。" in text and "結びの段落です。" in text
     assert "図\xa01 と表\xa01、Fig. 2 を参照します" in text
-    assert "First figure" not in text and "Only table" not in text
     assert media == []
+    assert "<w:tbl>" not in document  # the table itself is gone ...
+    assert "Fig. 1 First figure" in text  # ... but its caption stays, as its own paragraph
+    assert "Table 1 Only table" in text and "Fig. 2 Second figure" in text
+    order = [
+        text.index(k)
+        for k in ("最初の段落", "Fig. 1 First", "Table 1 Only", "Fig. 2 Second", "結び")
+    ]
+    assert order == sorted(order)  # each caption sits where its figure or table was
+    paragraphs = re.findall(r"<w:p>.*?</w:p>|<w:p [^>]*>.*?</w:p>", document, re.DOTALL)
+    own = [re.sub(r"<[^>]+>", "", p) for p in paragraphs]
+    assert "Fig. 1 First figure" in [t.strip() for t in own]
+    assert "A" not in [t.strip() for t in own] and "x" not in [t.strip() for t in own]
     assert len(Presentation(str(paper / "dist" / "main-figures.pptx")).slides) == 3
 
 
@@ -227,3 +238,33 @@ def test_unclosed_environment_is_an_error_not_a_traceback(
     expanded.write_text("\\begin{figure}\\includegraphics{a}", encoding="utf-8")
     assert pipeline.build_thesis_paper(expanded, paper / "dist" / "main.docx", (), paper) is None
     assert "error: unclosed \\begin{figure} at offset 0" in capsys.readouterr().err
+
+
+@pytest.mark.skipif(shutil.which("pandoc") is None, reason="pandoc is not installed")
+def test_caption_math_survives_pandoc_and_matches_the_pptx_number(paper: Path) -> None:
+    tex = MASTER_MAIN.replace(
+        "\\caption{First}",
+        "\\caption{Stress $\\sigma_{y}$ and \\textbf{bold}}",
+    )
+    (paper / "main.tex").write_text(tex, encoding="utf-8")
+    output = paper / "dist" / "main.docx"
+    assert (
+        pipeline.run(paper / "main.tex", (), None, None, output, (paper,), thesis_paper=True) == 0
+    )
+    with zipfile.ZipFile(output) as archive:
+        document = archive.read("word/document.xml").decode("utf-8")
+    assert "Fig. 1.1.1-1 Stress" in re.sub(r"<[^>]+>", "", document)
+    assert "<m:oMath>" in document  # the formula was converted, not left as `$...$`
+    assert "$" not in re.sub(r"<[^>]+>", "", document)
+    prs = Presentation(str(paper / "dist" / "main-figures.pptx"))
+    first = next(s for s in prs.slides[0].shapes if s.has_text_frame).text_frame.text
+    assert first.startswith("Fig. 1.1.1-1 Stress")
+
+
+def test_caption_less_figure_is_reported_as_a_warning(
+    paper: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    expanded = _expanded(paper)
+    expanded.write_text(MASTER_MAIN.replace("\\caption{First}", ""), encoding="utf-8")
+    assert pipeline.build_thesis_paper(expanded, paper / "dist" / "main.docx", (), paper)
+    assert "warning: Fig. 1.1.1-1: no \\caption" in capsys.readouterr().err

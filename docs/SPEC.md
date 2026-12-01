@@ -87,7 +87,8 @@ Pandoc の前に次を行い、`dist/<名前>-figures.pptx` を書き出す。�
    通し番号。番号は文字列（`3.2.1-4` 等）で持ち、PPTX の caption とDOCX の参照に同じ値を使う。
 3. `\ref`・`\autoref`・`\cref`・`\Cref` を `Fig. N`／`Table N` に置換。直前に「図」「表」「Fig.」
    「Table」がある `\ref` は番号のみ（接頭辞の二重化を避ける）。図表以外のラベルは触らない。
-4. 環境を本文から除き、DOCX は `template-article.docx` で変換する。
+4. 環境（画像・表）を本文から除き、その位置に `Fig. N <caption>`／`Table N <caption>` を独立した段落
+   で残す（caption は LaTeX のまま。`\label` は除く）。DOCX は `template-article.docx` で変換する。
 5. 画像が見つからない・1つの図に複数の画像がある・収まらない表は、全件を列挙して終了する（何も出力しない）。
 
 PPTX は `fit_centered` で図を領域の中央に置く。表はネイティブ表で、収まらなければ 11pt から 7pt まで

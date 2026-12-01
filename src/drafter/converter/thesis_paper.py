@@ -70,6 +70,7 @@ class Float:
     merges: list[tuple[int, int, int]] = field(default_factory=list)
     problems: list[str] = field(default_factory=list)
     display: str = ""
+    caption_tex: str = ""  # DOCX 用に LaTeX のまま保持した caption（\\label を除く）
 
     @property
     def tag(self) -> str:
@@ -172,12 +173,16 @@ def _script(value: str, table: dict[int, int], marker: str) -> str:
     return marker + stripped
 
 
-def _extract_caption(content: str) -> str:
+def _extract_caption(content: str) -> tuple[str, str]:
+    """``\\caption`` の (平文, LaTeX のまま) を返す。LaTeX 側は ``\\label`` と空行を除く。"""
     match = _CAPTION.search(content)
     if match is None:
-        return ""
+        return "", ""
     group = read_group(content, match.end() - 1)
-    return plain_text(group[0]) if group else ""
+    if group is None:
+        return "", ""
+    raw = re.sub(r"\s*\n\s*\n\s*", " ", _LABEL.sub("", group[0])).strip()
+    return plain_text(group[0]), raw
 
 
 def _split_top_level(text: str, separator: str) -> list[str]:
@@ -281,15 +286,21 @@ def find_floats(tex: str) -> list[Float]:
         end = close_at + len(closing)
         content = masked[match.end() : close_at]
         label = _LABEL.search(content)
+        plain, raw = _extract_caption(content)
         item = Float(
             kind=kind,
             number=0,
             label=label.group(1).strip() if label else None,
-            caption=_extract_caption(content),
+            caption=plain,
+            caption_tex=raw,
             start=match.start(),
             end=end,
         )
         _fill_content(item, content)
+        if not plain:
+            item.problems.append(
+                "warning: no \\caption (it is numbered anyway; the PDF number may differ)"
+            )
         floats.append(item)
         position = end
     return floats
@@ -485,15 +496,23 @@ def replace_references(tex: str, floats: list[Float]) -> tuple[str, list[str]]:
     return _REF.sub(replace, tex), sorted(set(warnings))
 
 
-def remove_floats(tex: str, floats: list[Float]) -> str:
-    """図表環境を本文から取り除く。前後の空行は詰める。"""
+def remove_floats(tex: str, floats: list[Float], *, keep_captions: bool = True) -> str:
+    """図表環境（画像・表）を本文から取り除き、その位置に caption を独立した段落で残す。
+
+    caption は ``Fig. N <caption>``／``Table N <caption>`` の形で、LaTeX のまま渡す（数式などは
+    Pandoc が変換する）。``keep_captions=False`` なら環境を丸ごと除く。前後の空行は詰める。
+    """
     out = tex
     for item in sorted(floats, key=lambda f: f.start, reverse=True):
         start = item.start
         end = item.end
         if out[end : end + 1] == "\n":
             end += 1
-        out = out[:start] + out[end:]
+        paragraph = ""
+        if keep_captions:
+            text = f"{item.tag} {item.caption_tex}".strip()
+            paragraph = f"\n\n{text}\n\n"
+        out = out[:start] + paragraph + out[end:]
     return re.sub(r"\n{3,}", "\n\n", out)
 
 

@@ -136,9 +136,40 @@ def test_body_text_is_kept_and_floats_are_removed() -> None:
     assert "\n\n\n" not in prepared.tex
 
 
-def test_remove_floats_handles_adjacent_environments() -> None:
-    tex = "a\n\\begin{figure}\\includegraphics{x}\\end{figure}\n\\begin{table}\\end{table}\nb"
-    assert remove_floats(tex, find_floats(tex)).replace("\n", "") == "ab"
+def test_floats_become_caption_paragraphs_at_their_position() -> None:
+    tex = (
+        "a\n\\begin{figure}\\includegraphics{x}\\caption{c1 \\label{f}}\\end{figure}\n"
+        "\\begin{table}\\begin{tabular}{l}cell\\end{tabular}\\caption{c2}\\end{table}\nb"
+    )
+    floats = find_floats(tex)
+    number_floats(floats, tex)
+    out = remove_floats(tex, floats)
+    assert out.split("\n\n") == ["a", "Fig. 1 c1", "Table 1 c2", "b"]
+    assert "cell" not in out and "\\label" not in out and "\\includegraphics" not in out
+
+
+def test_caption_keeps_latex_for_pandoc_and_collapses_blank_lines() -> None:
+    (item,) = find_floats(
+        "\\begin{figure}\\includegraphics{x}\\caption{Stress $\\sigma_{y}$ in \\textbf{MPa}\n\n"
+        "second part\\label{fig:s}}\\end{figure}"
+    )
+    assert item.caption_tex == "Stress $\\sigma_{y}$ in \\textbf{MPa} second part"
+    assert item.caption == "Stress σ_y in MPa second part"
+
+
+def test_captions_can_be_dropped_entirely() -> None:
+    tex = "a\n\\begin{figure}\\includegraphics{x}\\caption{c}\\end{figure}\nb"
+    floats = find_floats(tex)
+    number_floats(floats, tex)
+    assert remove_floats(tex, floats, keep_captions=False).split("\n") == ["a", "b"]
+
+
+def test_float_without_caption_warns_and_leaves_only_its_number() -> None:
+    tex = "a\n\\begin{figure}\\includegraphics{x}\\end{figure}\nb"
+    prepared = prepare(tex)
+    (item,) = prepared.floats
+    assert any(p.startswith("warning: no \\caption") for p in item.problems)
+    assert prepared.tex.split("\n\n") == ["a", "Fig. 1", "b"]
 
 
 @pytest.mark.parametrize(

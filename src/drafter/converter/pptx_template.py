@@ -10,6 +10,7 @@ from __future__ import annotations
 import io
 import sys
 import xml.etree.ElementTree as ET
+import zipfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, cast
@@ -24,6 +25,7 @@ from pptx.util import Emu
 
 DEFAULT_OUTPUT_DIR = Path("templates/pptx")
 TEMPLATE_FILENAME = "thesis-paper-template.pptx"
+POTX_FILENAME = "thesis-paper-template.potx"
 LAYOUT_NAME = "図表"
 TEMPLATE_LABEL = "A4縦・余白30mm・図表1レイアウト"
 
@@ -228,11 +230,41 @@ def build_template() -> bytes:
     return buffer.getvalue()
 
 
+_PPTX_MAIN = "application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"
+_POTX_MAIN = "application/vnd.openxmlformats-officedocument.presentationml.template.main+xml"
+
+
+def to_potx(pptx: bytes) -> bytes:
+    """.pptx のバイト列を PowerPoint テンプレート（.potx）に変換する。
+
+    テンプレートはメイン部品のコンテンツタイプが違うだけで、中身は同じ。
+    PowerPoint はテンプレートを開くと、新しい無題のプレゼンテーションを作る。
+    """
+    source = zipfile.ZipFile(io.BytesIO(pptx))
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as target:
+        for item in source.infolist():
+            data = source.read(item.filename)
+            if item.filename == "[Content_Types].xml":
+                text = data.decode("utf-8")
+                if _PPTX_MAIN not in text:
+                    raise ValueError("presentation main content type not found")
+                data = text.replace(_PPTX_MAIN, _POTX_MAIN, 1).encode("utf-8")
+            target.writestr(item, data)
+    return buffer.getvalue()
+
+
 def run(output_dir: Path) -> int:
     output_dir.mkdir(parents=True, exist_ok=True)
+    blob = build_template()
     output = output_dir / TEMPLATE_FILENAME
-    output.write_bytes(build_template())
+    output.write_bytes(blob)
     click.echo(f"output: {output} ({TEMPLATE_LABEL})")
+    potx = output_dir / POTX_FILENAME
+    potx.write_bytes(to_potx(blob))
+    click.echo(
+        f"output: {potx} (PowerPointテンプレート。Officeのテンプレートフォルダへ置くと選べる)"
+    )
     return 0
 
 

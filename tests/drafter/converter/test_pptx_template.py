@@ -237,3 +237,21 @@ def test_fit_centered_defaults_to_the_figure_area() -> None:
 def test_fit_centered_rejects_invalid_sizes(kwargs: dict[str, object]) -> None:
     with pytest.raises(ValueError):
         fit_centered(**kwargs)  # type: ignore[arg-type]
+
+
+def test_to_potx_changes_only_the_main_content_type() -> None:
+    source = pptx_template.build_template()
+    potx = pptx_template.to_potx(source)
+    a, b = zipfile.ZipFile(io.BytesIO(source)), zipfile.ZipFile(io.BytesIO(potx))
+    assert a.namelist() == b.namelist()
+    types = b.read("[Content_Types].xml").decode()
+    assert "presentationml.template.main+xml" in types
+    assert "presentationml.presentation.main+xml" not in types
+    changed = [n for n in a.namelist() if a.read(n) != b.read(n)]
+    assert changed == ["[Content_Types].xml"]
+
+
+def test_run_writes_pptx_and_potx(tmp_path: Path) -> None:
+    assert pptx_template.run(tmp_path) == 0
+    assert (tmp_path / pptx_template.TEMPLATE_FILENAME).is_file()
+    assert (tmp_path / pptx_template.POTX_FILENAME).is_file()

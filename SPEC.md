@@ -45,7 +45,7 @@ Shared bibliography lives in `papers/bib/*.bib`.
   同ディレクトリの親に `blackman_diagram.png`（3000 × 2250 px、300 dpi）と SVG を出力。
   Times New Roman 12pt、10 × 7.5 inch。領域説明・線の注釈・目盛を表示し、軸名は省略する。
   座標は横軸 `C12/C11`、縦軸 `C44/C11`。無応力の立方晶を対象とし、結合の説明は定性的。
-  フォントは `.devcontainer/fonts/times*.ttf` またはシステムの Times New Roman を使用する。
+  フォントは `FONTS_DIR` の `times*.ttf` またはシステムの Times New Roman を使用する。
 
 ### Templates (`templates/`)
 

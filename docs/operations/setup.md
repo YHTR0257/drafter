@@ -65,6 +65,8 @@ WSLのWindowsパスは`wslpath -u`で変換し、存在確認後に`.env`へ保�
 確認事項: `.env`に3つのパスがあり、フォント・bibの実体を参照していること。
 フォントファイル自体は利用者が用意する。論文のフォント参照は
 `Path=/usr/share/fonts/ms-fonts/`とする。
+旧`Path=/workspace/.devcontainer/fonts/`は、この値へ書き換える（`main.tex`の`\setmainfont`等）。
+`.devcontainer/`を撤去すると旧パスは使えない。
 
 ## Phase 3: 開発依存とビルド
 

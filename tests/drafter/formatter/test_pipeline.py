@@ -116,7 +116,7 @@ class TestVerbatimArgumentProtection:
         """実際に壊れた fontspec のオプション引数。複数行にまたがる。"""
         source = (
             "\\setmainfont{Times New Roman}[\n"
-            "  Path=/workspace/.devcontainer/fonts/,\n"
+            "  Path=/usr/share/fonts/ms-fonts/,\n"
             "  Extension=.ttf,\n"
             "]\n"
         )

@@ -14,6 +14,8 @@ import yaml
 from dotenv import load_dotenv
 
 from drafter.converter.pipeline import run as convert
+from drafter.converter.pptx_template import DEFAULT_OUTPUT_DIR as PPTX_TEMPLATE_DIR
+from drafter.converter.pptx_template import run as generate_pptx_template
 from drafter.converter.word_template_pipeline import run as generate_templates
 from drafter.linter.pipeline import run as lint_paper
 
@@ -234,10 +236,12 @@ def review(paper: str, main_tex: str | None) -> None:
 
 @main.command("templates")
 @click.option("--output-dir", type=click.Path(path_type=Path))
-def templates(output_dir: Path | None) -> None:
-    """Generate Word templates."""
-    if in_container("templates", output_dir=output_dir):
+@click.option("--pptx-output-dir", type=click.Path(path_type=Path))
+def templates(output_dir: Path | None, pptx_output_dir: Path | None) -> None:
+    """Generate Word templates and the PowerPoint figure template."""
+    if in_container("templates", output_dir=output_dir, pptx_output_dir=pptx_output_dir):
         return
     code = generate_templates(output_dir or REPO_ROOT / "templates/msword")
+    code = generate_pptx_template(pptx_output_dir or REPO_ROOT / PPTX_TEMPLATE_DIR) or code
     if code:
         raise click.exceptions.Exit(code)

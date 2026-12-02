@@ -113,7 +113,8 @@ PPTX は `fit_centered` で図を領域の中央に置く。表はネイティ�
 - **2段組のみ本文 10.5pt**（`COMPACT_BODY_SIZE`）。12pt では 1 段が 17 字しか入らない
   行グリッドも 350（`COMPACT_LINE_PITCH`）に合わせ、article と同じ約 1.67 行の比率にしている
 
-生成物はgitignore対象。`task compile:templates`または初回DOCX生成で作成する。
+生成物はgitignore対象。`task setup`が`task compile:templates`を自動実行し、Word 3種類と
+PPTX／POTX を生成する。再生成は`task compile:templates`。初回DOCX生成も Word の不足時に生成する。
 Word の文書プロパティは作成者「drafter」だけに置き換え、PPTX の作成者・更新者も「drafter」とする。
 
 論文ごとの既定は`<PAPERS_DIR>/<paper>/paper.yml`で指定する。

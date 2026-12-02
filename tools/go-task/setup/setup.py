@@ -325,6 +325,8 @@ def setup_workspace(root: Path, target_os: str) -> None:
         run_setup_command(["prek", "install"], root)
     if click.confirm("Build the Docker image now (task docker:build)?", default=False):
         run_setup_command(["task", "docker:build"], root)
+    click.echo("Generating Word and PowerPoint templates (task compile:templates).")
+    run_setup_command(["task", "compile:templates"], root)
     check_figure_tools(target_os, root)
     click.echo("Setup steps finished. Run task help for commands.")
 

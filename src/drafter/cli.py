@@ -14,6 +14,8 @@ import yaml
 from dotenv import load_dotenv
 
 from drafter.converter.pipeline import run as convert
+from drafter.converter.pptx_template import DEFAULT_OUTPUT_DIR as PPTX_TEMPLATE_DIR
+from drafter.converter.pptx_template import run as generate_pptx_template
 from drafter.converter.word_template_pipeline import run as generate_templates
 from drafter.linter.pipeline import run as lint_paper
 
@@ -130,7 +132,11 @@ def main() -> None:
 @main.command("compile")
 @click.option("--paper", required=True, help="Paper directory name (Japanese/spaces supported).")
 @click.option("--to", type=click.Choice(["pdf", "docx"]), default="pdf", show_default=True)
-@click.option("--format", "layout", type=click.Choice(["article", "short", "review"]))
+@click.option(
+    "--format",
+    "layout",
+    type=click.Choice(["article", "short", "review", "thesis-paper"]),
+)
 @click.option("--main-tex")
 @click.option("--word-template")
 @click.option("--word-template-dir", type=click.Path(path_type=Path))
@@ -162,6 +168,9 @@ def compile_paper(
         skip = choose("skip_lint", skip_lint, config, "0")
         if skip not in {"0", "1"}:
             raise click.ClickException("skip_lint must be '0' or '1'.")
+        layout = choose("format", layout, config, "article")
+        if to == "pdf" and layout == "thesis-paper":
+            raise click.ClickException("format thesis-paper requires --to docx.")
         if skip == "1":
             click.echo("lint: skipped explicitly (skip_lint=1)", err=True)
         elif lint_paper(input_path):
@@ -172,9 +181,9 @@ def compile_paper(
             env["BIBINPUTS"] = str(REPO_ROOT / "papers/bib") + os.pathsep
             execute(["latexmk", "-lualatex", "-output-directory=dist", str(input_path)], env)
             return
-        layout = choose("format", layout, config, "article")
-        if layout not in {"article", "short", "review"}:
-            raise click.ClickException("format must be article, short or review.")
+        if layout not in {"article", "short", "review", "thesis-paper"}:
+            raise click.ClickException("format must be article, short, review or thesis-paper.")
+        word_layout = "article" if layout == "thesis-paper" else layout
         template_dir = Path(
             choose(
                 "word_template_dir",
@@ -184,7 +193,7 @@ def compile_paper(
             )
         )
         template = template_dir / choose(
-            "word_template", word_template, config, f"template-{layout}.docx"
+            "word_template", word_template, config, f"template-{word_layout}.docx"
         )
         if not template.exists() and generate_templates(template_dir):
             raise click.exceptions.Exit(1)
@@ -195,6 +204,7 @@ def compile_paper(
             REPO_ROOT / "templates/pandoc/defaults.yaml",
             Path("dist") / input_path.with_suffix(".docx").name,
             (Path.cwd(), REPO_ROOT / "figures"),
+            thesis_paper=layout == "thesis-paper",
         )
         if code:
             raise click.exceptions.Exit(code)
@@ -234,10 +244,12 @@ def review(paper: str, main_tex: str | None) -> None:
 
 @main.command("templates")
 @click.option("--output-dir", type=click.Path(path_type=Path))
-def templates(output_dir: Path | None) -> None:
-    """Generate Word templates."""
-    if in_container("templates", output_dir=output_dir):
+@click.option("--pptx-output-dir", type=click.Path(path_type=Path))
+def templates(output_dir: Path | None, pptx_output_dir: Path | None) -> None:
+    """Generate Word templates and the PowerPoint figure template."""
+    if in_container("templates", output_dir=output_dir, pptx_output_dir=pptx_output_dir):
         return
     code = generate_templates(output_dir or REPO_ROOT / "templates/msword")
+    code = generate_pptx_template(pptx_output_dir or REPO_ROOT / PPTX_TEMPLATE_DIR) or code
     if code:
         raise click.exceptions.Exit(code)

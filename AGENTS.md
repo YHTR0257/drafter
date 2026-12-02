@@ -21,7 +21,7 @@ task docker:up                      # start an idle container (optional)
 task docker:bash                    # open a disposable shell
 task compile:pdf paper=<paper-name>
 task compile:docx paper=<paper-name>
-task compile:docx paper=<paper-name> format=short  # article / short / review
+task compile:docx paper=<paper-name> format=short  # article / short / review / thesis-paper
 task docker:down
 ```
 

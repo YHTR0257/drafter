@@ -35,8 +35,9 @@ figures/
 *.bcf
 *.run.xml
 
-# word templates
+# word and powerpoint templates
 templates/msword
+templates/pptx
 
 # >>>>>>> LaTeX >>>>>>>>
 

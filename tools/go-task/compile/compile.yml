@@ -15,7 +15,7 @@ tasks:
       - task: run
         vars: {output: pdf}
   docx:
-    desc: Compile a paper to DOCX (paper required; format=article|short|review)
+    desc: Compile a paper to DOCX (paper required; format=article|short|review|thesis-paper)
     cmds:
       - task: run
         vars: {output: docx}

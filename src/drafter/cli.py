@@ -205,6 +205,7 @@ def compile_paper(
             Path("dist") / input_path.with_suffix(".docx").name,
             (Path.cwd(), REPO_ROOT / "figures"),
             thesis_paper=layout == "thesis-paper",
+            csl=REPO_ROOT / "templates/pandoc/nature.csl" if layout == "article" else None,
         )
         if code:
             raise click.exceptions.Exit(code)

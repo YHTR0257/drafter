@@ -77,7 +77,7 @@ Wordテンプレートは、なければ自動生成する（再生成は`task c
 - 余白: 各辺30mm。図表の配置領域は130.5×215.2mm。
 - レイアウト: 空白の「図表」1つのみ。タイトル・フッター・ロゴ・装飾なし。
 - フォント: Times New Roman、日本語はMS P ゴシック。
-- 配色: 研究室の発表用テンプレート（koizumilab-presen）のテーマ配色。値は`pptx_template.py`の定数。
+- 配色: テーマ名「Drafter」。値は`pptx_template.py`の定数。
 - 配置: 図は配置領域の水平・垂直とも中央に置き、1図につきPNGは1枚。縦横比を保って領域内で最大にする
   （`fit_centered`）。図は下端にcaptionを置き、その上の領域に中央配置する。表はcaptionを上に置く。
 - 形式: 図表PPTX（`main-figures.pptx`）は同じ体裁でメモリ上で組み立てる。`thesis-paper-template.pptx`は

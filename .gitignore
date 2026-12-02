@@ -38,6 +38,8 @@ figures/
 # word and powerpoint templates
 templates/msword
 templates/pptx
+# Private reference originals, including future template directories.
+templates/**/ref/
 
 # >>>>>>> LaTeX >>>>>>>>
 

@@ -35,6 +35,9 @@ Shared bibliography lives in `papers/bib/*.bib`.
 - `rules/*.yaml` — section-structure rules (used by the reviewer); one file per section
   (abstract, introduction, method, result, discussion, title)
 - `pandoc/defaults.yaml` — Pandoc 変換のデフォルト設定（`from: latex+raw_tex`, `to: docx`）
+- `pandoc/nature.csl` — `format=article` の DOCX 引用形式。本文は上付き番号、文献一覧は引用順。
+  [CSL styles](https://github.com/citation-style-language/styles/blob/master/nature.csl) から
+  無改変で同梱（CC BY-SA 3.0、著作者・ライセンス表記はファイル内）。他の体裁の引用形式は変更しない。
 - `msword/` — Pandoc `--reference-doc` に渡す Word テンプレート（**gitignore 対象**）
 - `msword/ref/` — 体裁の参照元となる実物の Word 文書。テンプレートを直接編集するのではなく、
   `src/drafter/converter/word_template.py` を正としてここに合わせる
@@ -62,7 +65,7 @@ Pandoc は `\graphicspath` を解釈しないので、`cli.py`の
 
 | ファイル | 用途 | 本文 | 1行 | 行送り |
 |---|---|---|---|---|
-| `template-article.docx` | 長文。1段組・章節項の4階層を採番・章ごとに改ページ。`word_template` の既定値 | 12pt | 40.1字 | 1.67行 |
+| `template-article.docx` | 既定。1段組・章節項の4階層を採番・章ごとに改ページ | 10pt | 45.3字 | 1.67行 |
 | `template-review.docx` | 校閲用。1段組・行番号あり・章見出しのみ採番 | 12pt | 40.1字 | 2.00行 |
 | `template-short.docx` | ショートペーパー。2段組・章節の2階層を採番・改ページなし | 10.5pt | 21.9字 | 1.67行 |
 
@@ -73,7 +76,7 @@ Pandoc は `\graphicspath` を解釈しないので、`cli.py`の
 `src/drafter/converter/pptx_template.py` が python-pptx 同梱の既定テンプレートから組み立てる。
 A4 縦（PowerPoint の A4 プリセット 190.5×275.2mm）・各辺 30mm の余白・空白レイアウト「図表」1つだけで、
 プレースホルダーや装飾を持たない。フォントは Times New Roman と MS P ゴシック。
-配色は koizumilab-presen のテーマ配色（名前「小泉研」）を定数として持つ。
+配色はテーマ名「Drafter」として定数で定義する。
 
 #### thesis-paper（本文 DOCX + 図表 PPTX）
 
@@ -103,13 +106,15 @@ PPTX は `fit_centered` で図を領域の中央に置く。表はネイティ�
 
 参考 docx から意図的に変えている組版パラメータ:
 
-- **余白 1440 → 1134（20mm）**。1440 のままだと 12pt 本文で 1 行 37 字しか入らず短い
+- **article は余白 25mm（`ARTICLE_MARGIN`）・本文 10pt・行グリッド 333**。PDF の体裁に近づけた
+- **余白 1440 → 1134（20mm）**（article 以外）。1440 のままだと 12pt 本文で 1 行 37 字しか入らず短い
 - **段間 720 → 425（7.5mm）**。720 は 2 段組には広すぎる
 - **行グリッド 466 → 400**（`TIGHT_LINE_PITCH`）。466 は 12pt で約 1.94 行と広すぎる
 - **2段組のみ本文 10.5pt**（`COMPACT_BODY_SIZE`）。12pt では 1 段が 17 字しか入らない
   行グリッドも 350（`COMPACT_LINE_PITCH`）に合わせ、article と同じ約 1.67 行の比率にしている
 
 生成物はgitignore対象。`task compile:templates`または初回DOCX生成で作成する。
+Word の文書プロパティは作成者「drafter」だけに置き換え、PPTX の作成者・更新者も「drafter」とする。
 
 論文ごとの既定は`<PAPERS_DIR>/<paper>/paper.yml`で指定する。
 例: `word_template: 0_Article_template.docx`。コマンドライン指定が優先。

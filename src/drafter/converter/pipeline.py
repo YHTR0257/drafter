@@ -19,6 +19,7 @@ from PIL import Image
 
 from drafter.common.tex_parser import TexParser
 from drafter.converter.config import build_expanded_tex_path, build_pandoc_command
+from drafter.converter.cover_page import center_cover_page
 from drafter.converter.pptx_figures import build_deck
 from drafter.converter.thesis_paper import (
     Float,
@@ -26,6 +27,7 @@ from drafter.converter.thesis_paper import (
     prepare,
     resolve_image,
 )
+from drafter.converter.word_template import ARTICLE_SPEC
 
 #: resolve_inputs() が未検出ファイルの位置に埋め込むマーカー。
 _MISSING_INPUT_MARKER = "[ERROR: file not found:"
@@ -169,6 +171,7 @@ def run(
     output: Path,
     resource_path: tuple[Path, ...] = (),
     thesis_paper: bool = False,
+    csl: Path | None = None,
 ) -> int:
     output.parent.mkdir(parents=True, exist_ok=True)
     expanded_path = expand_inputs(input_path, output)
@@ -200,6 +203,7 @@ def run(
         template=template,
         defaults=defaults,
         resource_path=list(resource_path),
+        csl=csl,
     )
     click.echo(f"run: {' '.join(cmd)}")
     result = subprocess.run(cmd, check=False)
@@ -211,6 +215,8 @@ def run(
             err=True,
         )
         return result.returncode
+    if template is not None and template.name == ARTICLE_SPEC.filename:
+        center_cover_page(target)
     if built:
         os.replace(target, output)
         built.write_pptx()
@@ -248,6 +254,12 @@ def run(
     help="Pandoc defaults YAML file.",
 )
 @click.option(
+    "--csl",
+    type=click.Path(exists=True, path_type=Path),
+    default=None,
+    help="CSL citation style file.",
+)
+@click.option(
     "--output",
     required=True,
     type=click.Path(path_type=Path),
@@ -274,6 +286,7 @@ def main(
     output: Path,
     resource_path: tuple[Path, ...],
     thesis_paper: bool,
+    csl: Path | None,
 ) -> None:
     exit_code = run(
         input_path=input_path,
@@ -283,6 +296,7 @@ def main(
         output=output,
         resource_path=resource_path,
         thesis_paper=thesis_paper,
+        csl=csl,
     )
     if exit_code != 0:
         sys.exit(exit_code)

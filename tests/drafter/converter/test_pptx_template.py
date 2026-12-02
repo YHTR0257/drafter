@@ -84,11 +84,11 @@ def test_theme_fonts_are_times_and_ms_pgothic(blob: bytes) -> None:
         assert [f.get("typeface") for f in jpan] == [EAST_ASIAN_FONT]
 
 
-def test_theme_colors_match_koizumilab_scheme(blob: bytes) -> None:
+def test_theme_colors_match_drafter_scheme(blob: bytes) -> None:
     root = ET.fromstring(_read(blob, "ppt/theme/theme1.xml").encode("utf-8"))
     scheme = root.find(f"{A_NS}themeElements/{A_NS}clrScheme")
     assert scheme is not None
-    assert scheme.get("name") == "小泉研"
+    assert scheme.get("name") == "Drafter"
     colors = [(child.tag.removeprefix(A_NS), child[0].get("val")) for child in scheme]
     assert colors == list(THEME_COLORS)
     assert len(colors) == 12

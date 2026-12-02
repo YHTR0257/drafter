@@ -84,3 +84,22 @@ def test_lint_blocks_compile(repo: Path, monkeypatch: pytest.MonkeyPatch) -> Non
     result = runner.invoke(cli.main, args + ["--skip-lint", "1"])
     assert result.exit_code == 0, result.output
     assert command.call_args.args[0][0] == "latexmk"
+
+
+@pytest.mark.parametrize("layout", ["article", "short", "review", "thesis-paper"])
+def test_nature_citations_only_for_article(
+    repo: Path, monkeypatch: pytest.MonkeyPatch, layout: str
+) -> None:
+    paper = repo / "papers/sample"
+    paper.mkdir()
+    (paper / "main.tex").write_text("content")
+    monkeypatch.setattr(cli, "lint_paper", Mock(return_value=0))
+    monkeypatch.setattr(cli, "generate_templates", Mock(return_value=0))
+    convert = Mock(return_value=0)
+    monkeypatch.setattr(cli, "convert", convert)
+    result = CliRunner().invoke(
+        cli.main, ["compile", "--paper", "sample", "--to", "docx", "--format", layout]
+    )
+    assert result.exit_code == 0, result.output
+    expected = repo / "templates/pandoc/nature.csl" if layout == "article" else None
+    assert convert.call_args.kwargs["csl"] == expected

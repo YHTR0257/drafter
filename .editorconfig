@@ -11,7 +11,7 @@ max_line_length = 100
 max_line_length = off
 
 # Keep the upstream CSL file unchanged.
-[templates/pandoc/nature.csl]
+[templates/pandoc/*.csl]
 max_line_length = off
 
 [.agents/skills/**/SKILL.md]

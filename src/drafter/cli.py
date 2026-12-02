@@ -54,6 +54,7 @@ def in_container(command: str, **options: str | Path | None) -> bool:
         "skip_lint",
         "word_template",
         "word_template_dir",
+        "citation_style",
         "DRAFTER_API_KEY",
         "DRAFTER_LLM_ENDPOINT",
         "DRAFTER_LLM_MODEL",
@@ -140,6 +141,7 @@ def main() -> None:
 @click.option("--main-tex")
 @click.option("--word-template")
 @click.option("--word-template-dir", type=click.Path(path_type=Path))
+@click.option("--citation-style", type=click.Choice(["nature", "ieee"]))
 @click.option("--skip-lint", type=click.Choice(["0", "1"]))
 def compile_paper(
     paper: str,
@@ -149,6 +151,7 @@ def compile_paper(
     word_template: str | None,
     word_template_dir: Path | None,
     skip_lint: str | None,
+    citation_style: str | None,
 ) -> None:
     """Compile a paper to PDF or DOCX after linting."""
     validate_paper_name(paper)
@@ -161,6 +164,7 @@ def compile_paper(
         word_template=word_template,
         word_template_dir=word_template_dir,
         skip_lint=skip_lint,
+        citation_style=citation_style,
     ):
         return
     with paper_directory(paper) as config:
@@ -184,6 +188,11 @@ def compile_paper(
         if layout not in {"article", "short", "review", "thesis-paper"}:
             raise click.ClickException("format must be article, short, review or thesis-paper.")
         word_layout = "article" if layout == "thesis-paper" else layout
+        citation_style = choose(
+            "citation_style", citation_style, config, "nature" if layout == "article" else ""
+        )
+        if citation_style and citation_style not in {"nature", "ieee"}:
+            raise click.ClickException("citation_style must be nature or ieee.")
         template_dir = Path(
             choose(
                 "word_template_dir",
@@ -205,7 +214,7 @@ def compile_paper(
             Path("dist") / input_path.with_suffix(".docx").name,
             (Path.cwd(), REPO_ROOT / "figures"),
             thesis_paper=layout == "thesis-paper",
-            csl=REPO_ROOT / "templates/pandoc/nature.csl" if layout == "article" else None,
+            csl=REPO_ROOT / f"templates/pandoc/{citation_style}.csl" if citation_style else None,
         )
         if code:
             raise click.exceptions.Exit(code)

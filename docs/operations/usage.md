@@ -85,7 +85,24 @@ Wordテンプレートは、なければ自動生成する（再生成は`task c
   `.potx`をOfficeのテンプレートフォルダに置くと、PowerPointの「新規」から選べる。
   macOS: `~/Library/Group Containers/UBF8T346G9.Office/User Content.localized/Templates.localized/`。
 
-### STEP 3: 本文DOCXと図表PPTXを分けて出力する（thesis-paper）
+### STEP 3: DOCX の引用形式を切り替える
+
+`citation_style`で本文中の引用と参考文献一覧を指定する。Word のページ設定や PDF の引用形式は変わらない。
+
+```bash
+task compile:docx paper='日本語の 論文名' citation_style=nature
+task compile:docx paper='日本語の 論文名' citation_style=ieee
+```
+
+| 値 | 本文中の引用 | 参考文献一覧 |
+|---|---|---|
+| `nature` | 上付き番号 | Nature 形式、引用順 |
+| `ieee` | `[1]`形式 | IEEE 形式、引用順 |
+
+article は省略時に Nature を使う。他の体裁は明示時に適用し、省略時は従来の引用形式を使う。
+論文ごとの既定値と優先順位は[paper.yml の設定](configuration.md#phase-2-paperyml論文ごとの既定値)を参照。
+
+### STEP 4: 本文DOCXと図表PPTXを分けて出力する（thesis-paper）
 
 ```bash
 task compile:docx paper='日本語の 論文名' format=thesis-paper

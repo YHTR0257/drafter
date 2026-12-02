@@ -20,6 +20,7 @@ def repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
         "skip_lint",
         "word_template",
         "word_template_dir",
+        "citation_style",
     ]:
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setenv("DRAFTER_IN_CONTAINER", "1")
@@ -38,6 +39,14 @@ def test_host_dispatch(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     assert args[-6:] == ["drafter", "compile", "--paper", "論文 名", "--to", "pdf"]
     assert "DRAFTER_API_KEY" in args and "test-secret" not in args
     assert env["HOST_UID"] == str(os.getuid())
+    monkeypatch.setenv("citation_style", "nature")
+    result = CliRunner().invoke(
+        cli.main, ["compile", "--paper", "sample", "--to", "docx", "--citation-style", "ieee"]
+    )
+    assert result.exit_code == 0, result.output
+    args, env = command.call_args.args
+    assert args[-2:] == ["--citation-style", "ieee"]
+    assert "citation_style" in args and env["citation_style"] == "nature"
 
 
 def test_paper_defaults_and_cli_priority(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -103,3 +112,43 @@ def test_nature_citations_only_for_article(
     assert result.exit_code == 0, result.output
     expected = repo / "templates/pandoc/nature.csl" if layout == "article" else None
     assert convert.call_args.kwargs["csl"] == expected
+
+
+@pytest.mark.parametrize(
+    ("configured", "environment", "option", "expected"),
+    [
+        ("ieee", None, None, "ieee"),
+        ("nature", "ieee", None, "ieee"),
+        ("ieee", "ieee", "nature", "nature"),
+        ("invalid", None, None, None),
+    ],
+)
+def test_citation_style_priority_and_validation(
+    repo: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    configured: str,
+    environment: str | None,
+    option: str | None,
+    expected: str | None,
+) -> None:
+    paper = repo / "papers/sample"
+    paper.mkdir()
+    (paper / "main.tex").write_text("content")
+    (paper / "paper.yml").write_text(f"citation_style: {configured}\n")
+    monkeypatch.setattr(cli, "lint_paper", Mock(return_value=0))
+    monkeypatch.setattr(cli, "generate_templates", Mock(return_value=0))
+    convert = Mock(return_value=0)
+    monkeypatch.setattr(cli, "convert", convert)
+    if environment is not None:
+        monkeypatch.setenv("citation_style", environment)
+    args = ["compile", "--paper", "sample", "--to", "docx"]
+    if option:
+        args += ["--citation-style", option]
+    result = CliRunner().invoke(cli.main, args)
+    if expected is None:
+        assert result.exit_code != 0
+        assert "citation_style must be nature or ieee" in result.output
+        convert.assert_not_called()
+    else:
+        assert result.exit_code == 0, result.output
+        assert convert.call_args.kwargs["csl"] == repo / f"templates/pandoc/{expected}.csl"

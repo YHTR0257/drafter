@@ -35,9 +35,10 @@ Shared bibliography lives in `papers/bib/*.bib`.
 - `rules/*.yaml` — section-structure rules (used by the reviewer); one file per section
   (abstract, introduction, method, result, discussion, title)
 - `pandoc/defaults.yaml` — Pandoc 変換のデフォルト設定（`from: latex+raw_tex`, `to: docx`）
-- `pandoc/nature.csl` — `format=article` の DOCX 引用形式。本文は上付き番号、文献一覧は引用順。
-  [CSL styles](https://github.com/citation-style-language/styles/blob/master/nature.csl) から
-  無改変で同梱（CC BY-SA 3.0、著作者・ライセンス表記はファイル内）。他の体裁の引用形式は変更しない。
+- `pandoc/nature.csl`・`pandoc/ieee.csl` — DOCX の引用形式。`citation_style`で選択する。
+  article の省略時は Nature、その他の体裁は省略時に従来の引用形式を使う。
+  [CSL styles](https://github.com/citation-style-language/styles) から無改変で同梱
+  （CC BY-SA 3.0、著作者・ライセンス表記は各ファイル内）。設定は[configuration](operations/configuration.md)。
 - `msword/` — Pandoc `--reference-doc` に渡す Word テンプレート（**gitignore 対象**）
 - `msword/ref/` — 体裁の参照元となる実物の Word 文書。テンプレートを直接編集するのではなく、
   `src/drafter/converter/word_template.py` を正としてここに合わせる
@@ -144,6 +145,23 @@ Word の文書プロパティは作成者「drafter」だけに置き換え、PP
   TOML の実ファイルとして個別に管理する。symlink や変換ツールは追加しない
 - スキルは `<skill-name>/SKILL.md` 形式で共有する。frontmatter の `name` と `description` は必須
 - `.claude/settings.json` は Claude 固有のため実ファイルのまま管理する
+
+#### 論点別の論文レビュー
+
+`.agents/skills/review-paper/SKILL.md` は、指定項目の専門的妥当性、記述の齟齬、冗長表現を
+読み取り専用で確認する。箇所・根拠・重要度・最小限の修正案を示し、資料不足は判断保留にする。
+既存の `task review`（セクション構造に基づくAIレビュー）とは独立して使う。
+
+#### セッション開始時の同期
+
+`.agents/hooks/start.py` を、Codex の `.codex/hooks.json` と Claude の
+`.claude/settings.json` の `SessionStart`（startup／resume）から呼ぶ。
+現在のブランチの upstream に `git pull --ff-only --no-rebase --no-autostash` を試みる。
+Gitea 固有のAPIや利用者のコミット操作は不要。認証を対話入力せず、15秒で打ち切る。
+通信失敗・upstream 未設定・分岐・作業内容との競合などは無視して、セッションを継続する。
+merge・rebase・自動stashは行わない。Codex は初回に `/hooks` で hook の信頼確認が必要。
+設定形式は [Codex](https://learn.chatgpt.com/docs/hooks) と
+[Claude](https://code.claude.com/docs/en/hooks) の公式仕様に従う。
 
 #### Codex カスタムエージェント (`.codex/agents/`)
 

@@ -25,7 +25,6 @@ from drafter.converter.word_template import (
     HEADING_EN_FONT,
     HEADING_JA_FONT,
     HEADING_NUM_ID,
-    PAGE_MARGIN,
     PAGE_WIDTH,
     REFERENCE_LINE_PITCH,
     REVIEW_SPEC,
@@ -273,9 +272,10 @@ def test_normal_is_justified_body_font(spec: TemplateSpec) -> None:
 
 
 def test_only_two_column_spec_shrinks_the_body_size() -> None:
-    """2 段組は 1 段が狭いので 10.5pt。1 段組は参考 docx どおり 12pt。"""
+    """2 段組は 10.5pt、article は PDF に合わせ 10pt、校閲用は参考 docx どおり 12pt。"""
     assert SHORT_SPEC.body_size == COMPACT_BODY_SIZE < BODY_SIZE
-    assert ARTICLE_SPEC.body_size == REVIEW_SPEC.body_size == BODY_SIZE
+    assert ARTICLE_SPEC.body_size == 20
+    assert REVIEW_SPEC.body_size == BODY_SIZE
 
 
 def test_footnotes_are_smaller_than_body() -> None:
@@ -434,7 +434,7 @@ def test_apply_style_overrides_rewrites_doc_defaults() -> None:
     root = ET.fromstring(apply_style_overrides(_minimal_styles_xml(), ARTICLE_SPEC))
     r_pr = _find(root, "w:docDefaults/w:rPrDefault/w:rPr")
     assert _attr(_find(r_pr, "w:rFonts"), "eastAsia") == BODY_JA_FONT
-    assert _attr(_find(r_pr, "w:sz"), "val") == str(BODY_SIZE)
+    assert _attr(_find(r_pr, "w:sz"), "val") == str(ARTICLE_SPEC.body_size)
     assert _attr(_find(r_pr, "w:lang"), "eastAsia") == "ja-JP"
 
 
@@ -527,15 +527,15 @@ def test_margins_are_uniform_and_narrower_than_the_reference(spec: TemplateSpec)
     """参考 docx の 1440 だと 12pt 本文で 1 行 37 字しか入らないため詰める。"""
     margins = _find(build_section_properties(spec), "w:pgMar")
     assert {_attr(margins, side) for side in ("top", "right", "bottom", "left")} == {
-        str(PAGE_MARGIN)
+        str(spec.page_margin)
     }
-    assert PAGE_MARGIN < 1440
+    assert spec.page_margin < 1440
 
 
 @pytest.mark.parametrize("spec", ALL_SPECS)
 def test_line_holds_at_least_twenty_characters(spec: TemplateSpec) -> None:
     """1 行が短すぎると読みにくいので、全角 20 字を下回らないこと。"""
-    text_width = PAGE_WIDTH - 2 * PAGE_MARGIN - COLUMN_SPACE * (spec.columns - 1)
+    text_width = PAGE_WIDTH - 2 * spec.page_margin - COLUMN_SPACE * (spec.columns - 1)
     column_width = text_width / spec.columns
     characters = column_width / (spec.body_size / 2 * 20)
     assert characters >= 20, f"{spec.filename}: {characters:.1f} 字"
@@ -544,7 +544,7 @@ def test_line_holds_at_least_twenty_characters(spec: TemplateSpec) -> None:
 def test_line_grids_are_tighter_than_the_reference() -> None:
     """参考 docx の 466 は 12pt 本文で約 1.94 行ぶんと広すぎるため詰める。"""
     assert TIGHT_LINE_PITCH < REFERENCE_LINE_PITCH
-    assert ARTICLE_SPEC.line_pitch == TIGHT_LINE_PITCH
+    assert ARTICLE_SPEC.line_pitch <= TIGHT_LINE_PITCH
 
 
 def test_line_grid_scales_with_body_size() -> None:
@@ -645,6 +645,23 @@ def test_build_template_returns_valid_docx(spec: TemplateSpec) -> None:
 def test_build_template_passes_through_untransformed_entries() -> None:
     with zipfile.ZipFile(io.BytesIO(build_template(_minimal_docx(), REVIEW_SPEC))) as archive:
         assert archive.read("[Content_Types].xml") == b"<Types/>"
+
+
+def test_build_template_removes_personal_document_properties() -> None:
+    source = io.BytesIO(_minimal_docx())
+    with zipfile.ZipFile(source, "a") as archive:
+        archive.writestr(
+            "docProps/core.xml",
+            '<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/'
+            'metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/">'
+            "<dc:creator>Private Author</dc:creator><dc:title>Private Title</dc:title>"
+            "<cp:lastModifiedBy>Private Editor</cp:lastModifiedBy></cp:coreProperties>",
+        )
+    with zipfile.ZipFile(io.BytesIO(build_template(source.getvalue(), ARTICLE_SPEC))) as archive:
+        core = ET.fromstring(archive.read("docProps/core.xml"))
+    assert len(core) == 1
+    assert core[0].tag == "{http://purl.org/dc/elements/1.1/}creator"
+    assert core[0].text == "drafter"
 
 
 @pytest.mark.parametrize("spec", ALL_SPECS)

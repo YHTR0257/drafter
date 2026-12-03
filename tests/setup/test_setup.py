@@ -43,7 +43,42 @@ def test_setup_preserves_env(repo: Path, monkeypatch: pytest.MonkeyPatch, target
     result = CliRunner().invoke(setup_mod.main, ["--os", target], input="n\nn\nn\nn\n")
     assert result.exit_code == 0, result.output
     assert (repo / ".env").read_text() == "OTHER=value\n"
-    assert command.call_count == 2
+    assert command.call_count == 3
+    assert command.call_args.args == (["task", "compile:templates"], repo)
+
+
+@pytest.mark.parametrize("build", [False, True])
+def test_setup_generates_templates_after_optional_build(
+    repo: Path, monkeypatch: pytest.MonkeyPatch, build: bool
+) -> None:
+    (repo / ".env").write_text("OTHER=value\n")
+    monkeypatch.setattr(shutil, "which", lambda name: f"/bin/{name}")
+    command = Mock()
+    monkeypatch.setattr(setup_mod, "run_setup_command", command)
+    monkeypatch.setattr(setup_mod, "check_figure_tools", lambda *_a: [])
+    answers = "n\nn\nn\n" + ("y\n" if build else "n\n")
+    result = CliRunner().invoke(setup_mod.main, ["--os", "macos"], input=answers)
+    assert result.exit_code == 0, result.output
+    commands = [call.args[0] for call in command.call_args_list]
+    assert commands[-1] == ["task", "compile:templates"]
+    assert (["task", "docker:build"] in commands) is build
+
+
+def test_setup_does_not_report_success_when_template_generation_fails(
+    repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (repo / ".env").write_text("OTHER=value\n")
+    monkeypatch.setattr(shutil, "which", lambda name: f"/bin/{name}")
+
+    def command(args: list[str], root: Path) -> None:
+        if args == ["task", "compile:templates"]:
+            raise click.ClickException("Template generation failed")
+
+    monkeypatch.setattr(setup_mod, "run_setup_command", command)
+    result = CliRunner().invoke(setup_mod.main, ["--os", "macos"], input="n\nn\nn\nn\n")
+    assert result.exit_code == 1
+    assert "Template generation failed" in result.output
+    assert "Setup steps finished" not in result.output
 
 
 def test_setup_updates_paths(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:

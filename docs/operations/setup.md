@@ -105,7 +105,19 @@ task docker:build
 
 確認事項: 承認した操作だけが実行されること。イメージ内にCLIがインストールされること。
 
-### STEP 2: 論文を作成して出力する
+### STEP 2: テンプレートの自動生成を確認する
+
+setup は任意の依存・hook・ビルド処理の後に、次を自動実行する。
+
+```bash
+task compile:templates
+```
+
+確認事項: Word 3種類と図表用 PPTX／POTX が`templates/`配下に生成されること。
+生成にはコンテナを使い、イメージがなければ Compose がビルドする。ホストへの Pandoc 導入や参照原本は不要。
+失敗時は setup も失敗する。書式を更新した場合は、同じコマンドで再生成する。
+
+### STEP 3: 論文を作成して出力する
 
 ```bash
 task create:paper paper='日本語の 論文'

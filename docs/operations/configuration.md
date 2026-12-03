@@ -45,6 +45,7 @@ WSLのパス指定は[セットアップ](setup.md)を参照。
 |---|---|---|
 | `main_tex` | 入力TeX | `main.tex` |
 | `format` | DOCX体裁（`article`／`short`／`review`） | `article` |
+| `citation_style` | DOCX引用形式（`nature`／`ieee`） | article は `nature`、その他は未指定 |
 | `skip_lint` | `1`で`compile`のlintを省略（`0`／`1`） | `0` |
 | `word_template` | Wordテンプレートのファイル名 | `template-<format>.docx` |
 | `word_template_dir` | テンプレートの置き場 | `templates/msword` |
@@ -52,11 +53,13 @@ WSLのパス指定は[セットアップ](setup.md)を参照。
 ```yaml
 main_tex: main.tex
 format: short
+citation_style: ieee
 skip_lint: "0"
 ```
 
 確認事項: 数値や真偽値でなく文字列にすること（`skip_lint: 1`はエラー）。
 `lint`と`review`で効くのは`main_tex`のみ。
+`citation_style`は DOCX 専用。表示例と切替コマンドは[使い方](usage.md#step-3-docx-の引用形式を切り替える)を参照。
 
 ### STEP 2: 優先順位を確認する
 

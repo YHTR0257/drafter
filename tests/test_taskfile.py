@@ -29,6 +29,11 @@ ROOT = Path(__file__).resolve().parents[1]
             ["compile", "--paper", "sample", "--to", "docx", "--format", "review"],
         ),
         ("lint", ["paper=sample"], ["lint", "--paper", "sample"]),
+        (
+            "compile:docx",
+            ["paper=sample", "citation_style=ieee"],
+            ["compile", "--paper", "sample", "--to", "docx", "--citation-style", "ieee"],
+        ),
         ("review", ["paper=sample"], ["review", "--paper", "sample"]),
     ],
 )

@@ -77,7 +77,7 @@ Wordテンプレートは、なければ自動生成する（再生成は`task c
 - 余白: 各辺30mm。図表の配置領域は130.5×215.2mm。
 - レイアウト: 空白の「図表」1つのみ。タイトル・フッター・ロゴ・装飾なし。
 - フォント: Times New Roman、日本語はMS P ゴシック。
-- 配色: 研究室の発表用テンプレート（koizumilab-presen）のテーマ配色。値は`pptx_template.py`の定数。
+- 配色: テーマ名「Drafter」。値は`pptx_template.py`の定数。
 - 配置: 図は配置領域の水平・垂直とも中央に置き、1図につきPNGは1枚。縦横比を保って領域内で最大にする
   （`fit_centered`）。図は下端にcaptionを置き、その上の領域に中央配置する。表はcaptionを上に置く。
 - 形式: 図表PPTX（`main-figures.pptx`）は同じ体裁でメモリ上で組み立てる。`thesis-paper-template.pptx`は
@@ -85,7 +85,24 @@ Wordテンプレートは、なければ自動生成する（再生成は`task c
   `.potx`をOfficeのテンプレートフォルダに置くと、PowerPointの「新規」から選べる。
   macOS: `~/Library/Group Containers/UBF8T346G9.Office/User Content.localized/Templates.localized/`。
 
-### STEP 3: 本文DOCXと図表PPTXを分けて出力する（thesis-paper）
+### STEP 3: DOCX の引用形式を切り替える
+
+`citation_style`で本文中の引用と参考文献一覧を指定する。Word のページ設定や PDF の引用形式は変わらない。
+
+```bash
+task compile:docx paper='日本語の 論文名' citation_style=nature
+task compile:docx paper='日本語の 論文名' citation_style=ieee
+```
+
+| 値 | 本文中の引用 | 参考文献一覧 |
+|---|---|---|
+| `nature` | 上付き番号 | Nature 形式、引用順 |
+| `ieee` | `[1]`形式 | IEEE 形式、引用順 |
+
+article は省略時に Nature を使う。他の体裁は明示時に適用し、省略時は従来の引用形式を使う。
+論文ごとの既定値と優先順位は[paper.yml の設定](configuration.md#phase-2-paperyml論文ごとの既定値)を参照。
+
+### STEP 4: 本文DOCXと図表PPTXを分けて出力する（thesis-paper）
 
 ```bash
 task compile:docx paper='日本語の 論文名' format=thesis-paper

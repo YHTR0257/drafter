@@ -53,6 +53,7 @@ def build_pandoc_command(
     template: Path | None,
     defaults: Path | None,
     resource_path: list[Path] | None = None,
+    csl: Path | None = None,
 ) -> list[str]:
     """pandoc コマンドライン引数のリストを組み立てる。
 
@@ -62,6 +63,7 @@ def build_pandoc_command(
         bibliography: 参照する .bib ファイルのリスト。
         template: Word テンプレート（--reference-doc）。
         defaults: Pandoc defaults YAML ファイル。
+        csl: 引用形式を指定する CSL ファイル。
         resource_path: 画像などの探索先。Pandoc は \\graphicspath を解釈せず、
             既定の探索先も入力ファイルのあるディレクトリになるため明示が要る。
 
@@ -78,6 +80,9 @@ def build_pandoc_command(
 
     if template is not None:
         cmd += [f"--reference-doc={template}"]
+
+    if csl is not None:
+        cmd += [f"--csl={csl}"]
 
     if resource_path:
         cmd += [f"--resource-path={os.pathsep.join(str(p) for p in resource_path)}"]

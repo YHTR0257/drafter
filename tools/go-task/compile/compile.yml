@@ -39,6 +39,7 @@ tasks:
         {{if .output}}--to {{.output | shellQuote}}{{end}}
         {{if .main_tex}}--main-tex {{.main_tex | shellQuote}}{{end}}
         {{if .format}}--format {{.format | shellQuote}}{{end}}
+        {{if .citation_style}}--citation-style {{.citation_style | shellQuote}}{{end}}
         {{if .word_template}}--word-template {{.word_template | shellQuote}}{{end}}
         {{if .word_template_dir}}--word-template-dir {{.word_template_dir | shellQuote}}{{end}}
         {{if .skip_lint}}--skip-lint {{.skip_lint | shellQuote}}{{end}}

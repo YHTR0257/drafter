@@ -3,6 +3,8 @@
 定義元: [setup.yml](setup.yml)、[setup.py](setup.py)。
 
 Docker・Git・uvを前提に、go-task／prekの導入、パス設定、hook・ビルドを対話確認する。
+その後`task compile:templates`を自動実行し、Word 3種類と図表用 PPTX／POTX を生成する。
+生成失敗時は setup も失敗する。生成コード・体裁は[compile](../compile/README.md)を参照。
 `setup.py`は`drafter`パッケージに依存しない単独スクリプト（PEP 723のインライン依存）で、
 `uv run --script`が`click`と`python-dotenv`を取得して実行する。
 対象OS（macOS・WSL・Linux）は実行環境から自動判定し、`os=`で上書きできる。

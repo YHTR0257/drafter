@@ -61,6 +61,8 @@ PAGE_HEIGHT = 16840
 #: 参考 docx は 1440（25.4mm）だが、12pt 本文だと 1 行 37 字しか入らず短い。
 #: 20mm まで詰めて 1 行 40 字を確保する。
 PAGE_MARGIN = 1134
+#: article 用。25mm。
+ARTICLE_MARGIN = 1417
 HEADER_MARGIN = 851
 FOOTER_MARGIN = 340
 #: 段間。参考 docx の 720（12.7mm）は 2 段組には広すぎるので 7.5mm に詰める。
@@ -70,10 +72,14 @@ COLUMN_SPACE = 425
 #: 参考 docx の値。12pt 本文で約 1.94 行ぶんとかなり広い。
 REFERENCE_LINE_PITCH = 466
 #: 長文用に詰めたグリッド（12pt 本文で約 1.67 行）。
-#: 参考 dotx `Word_Okugawa_template_Mac` と同値。
+#: 参考 Word テンプレートと同値。
 TIGHT_LINE_PITCH = 400
 #: 2 段組用。10.5pt 本文で TIGHT_LINE_PITCH と同じ約 1.67 行になる。
 COMPACT_LINE_PITCH = 350
+#: article 用。10pt 本文で TIGHT_LINE_PITCH と同じ約 1.67 行になる。
+ARTICLE_LINE_PITCH = 333
+#: article の本文サイズ（10pt）。PDF の jlreq 既定に合わせる。
+ARTICLE_BODY_SIZE = 20
 
 # --- 見出しの自動採番 ---
 # Pandoc 既定テンプレートは abstractNumId 990 / numId 1000 のみを使うため衝突しない。
@@ -107,6 +113,7 @@ class TemplateSpec:
         line_pitch: 行グリッドの行送り（twips）。`body_line` を指定した
             場合はグリッドに吸着させないため使われない。
         body_size: 本文の文字サイズ（half-point）。
+        page_margin: 上下左右の余白（twips）。
     """
 
     filename: str
@@ -119,6 +126,7 @@ class TemplateSpec:
     char_grid: bool
     line_pitch: int
     body_size: int = BODY_SIZE
+    page_margin: int = PAGE_MARGIN
 
 
 #: 長文の article 形式。章・節・項・小項目の 4 階層を採番する。
@@ -132,7 +140,9 @@ ARTICLE_SPEC = TemplateSpec(
     body_line=None,
     line_numbers=False,
     char_grid=True,
-    line_pitch=TIGHT_LINE_PITCH,
+    line_pitch=ARTICLE_LINE_PITCH,
+    body_size=ARTICLE_BODY_SIZE,
+    page_margin=ARTICLE_MARGIN,
 )
 
 #: 校閲用。1 段組・行間 2 行・章見出しのみ（節以下は採番しない）。
@@ -580,10 +590,10 @@ def build_section_properties(spec: TemplateSpec) -> ET.Element:
     _sub(
         sect_pr,
         "pgMar",
-        top=str(PAGE_MARGIN),
-        right=str(PAGE_MARGIN),
-        bottom=str(PAGE_MARGIN),
-        left=str(PAGE_MARGIN),
+        top=str(spec.page_margin),
+        right=str(spec.page_margin),
+        bottom=str(spec.page_margin),
+        left=str(spec.page_margin),
         header=str(HEADER_MARGIN),
         footer=str(FOOTER_MARGIN),
         gutter="0",
@@ -650,6 +660,14 @@ def apply_theme_fonts(theme_xml: bytes) -> bytes:
     return _serialize(root)
 
 
+def clear_core_properties(data: bytes) -> bytes:
+    """公開用テンプレートの文書プロパティを匿名の作成者だけに置き換える。"""
+    root = ET.fromstring(data)
+    root.clear()
+    ET.SubElement(root, "{http://purl.org/dc/elements/1.1/}creator").text = "drafter"
+    return _serialize(root)
+
+
 def build_template(base_docx: bytes, spec: TemplateSpec) -> bytes:
     """ベース docx から Word テンプレートを組み立てる。
 
@@ -661,6 +679,7 @@ def build_template(base_docx: bytes, spec: TemplateSpec) -> bytes:
         書き換え後の docx バイト列。
     """
     transforms = {
+        "docProps/core.xml": clear_core_properties,
         "word/styles.xml": lambda data: apply_style_overrides(data, spec),
         "word/document.xml": lambda data: apply_section_properties(data, spec),
         "word/numbering.xml": lambda data: apply_heading_numbering(data, spec),

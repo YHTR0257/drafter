@@ -7,6 +7,13 @@ in this repository. `CLAUDE.md` is a symlink to this file; edit `AGENTS.md`.
 
 `drafter` is a LaTeX academic paper writing environment with Python utilities. It supports compiling papers to PDF (via LuaLaTeX/latexmk) and Word DOCX (via Pandoc), with AI-assisted review using section-structure rules.
 
+## 論文の執筆・改稿
+
+論文本文は必ず [.agents/skills/write-paper/SKILL.md](.agents/skills/write-paper/SKILL.md)
+に従い、節（`\section`）ごとに別の `paper-writer` sub-agentへ委譲する。
+配下の項（`\subsection`）は同じ担当が執筆する。親は構成管理と統合・整合性確認を担う。
+Codex は `gpt-6.2-sol`／`medium`、Claude は `sonnet`／`medium` を使う。
+
 ## Commands
 
 ### Container builds (run on the host)

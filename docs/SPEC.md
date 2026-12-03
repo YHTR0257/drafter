@@ -35,6 +35,10 @@ Shared bibliography lives in `papers/bib/*.bib`.
 - `rules/*.yaml` — section-structure rules (used by the reviewer); one file per section
   (abstract, introduction, method, result, discussion, title)
 - `pandoc/defaults.yaml` — Pandoc 変換のデフォルト設定（`from: latex+raw_tex`, `to: docx`）
+- `pandoc/nature.csl`・`pandoc/ieee.csl` — DOCX の引用形式。`citation_style`で選択する。
+  article の省略時は Nature、その他の体裁は省略時に従来の引用形式を使う。
+  [CSL styles](https://github.com/citation-style-language/styles) から無改変で同梱
+  （CC BY-SA 3.0、著作者・ライセンス表記は各ファイル内）。設定は[configuration](operations/configuration.md)。
 - `msword/` — Pandoc `--reference-doc` に渡す Word テンプレート（**gitignore 対象**）
 - `msword/ref/` — 体裁の参照元となる実物の Word 文書。テンプレートを直接編集するのではなく、
   `src/drafter/converter/word_template.py` を正としてここに合わせる
@@ -62,7 +66,7 @@ Pandoc は `\graphicspath` を解釈しないので、`cli.py`の
 
 | ファイル | 用途 | 本文 | 1行 | 行送り |
 |---|---|---|---|---|
-| `template-article.docx` | 長文。1段組・章節項の4階層を採番・章ごとに改ページ。`word_template` の既定値 | 12pt | 40.1字 | 1.67行 |
+| `template-article.docx` | 既定。1段組・章節項の4階層を採番・章ごとに改ページ | 10pt | 45.3字 | 1.67行 |
 | `template-review.docx` | 校閲用。1段組・行番号あり・章見出しのみ採番 | 12pt | 40.1字 | 2.00行 |
 | `template-short.docx` | ショートペーパー。2段組・章節の2階層を採番・改ページなし | 10.5pt | 21.9字 | 1.67行 |
 
@@ -73,7 +77,7 @@ Pandoc は `\graphicspath` を解釈しないので、`cli.py`の
 `src/drafter/converter/pptx_template.py` が python-pptx 同梱の既定テンプレートから組み立てる。
 A4 縦（PowerPoint の A4 プリセット 190.5×275.2mm）・各辺 30mm の余白・空白レイアウト「図表」1つだけで、
 プレースホルダーや装飾を持たない。フォントは Times New Roman と MS P ゴシック。
-配色は koizumilab-presen のテーマ配色（名前「小泉研」）を定数として持つ。
+配色はテーマ名「Drafter」として定数で定義する。
 
 #### thesis-paper（本文 DOCX + 図表 PPTX）
 
@@ -103,13 +107,16 @@ PPTX は `fit_centered` で図を領域の中央に置く。表はネイティ�
 
 参考 docx から意図的に変えている組版パラメータ:
 
-- **余白 1440 → 1134（20mm）**。1440 のままだと 12pt 本文で 1 行 37 字しか入らず短い
+- **article は余白 25mm（`ARTICLE_MARGIN`）・本文 10pt・行グリッド 333**。PDF の体裁に近づけた
+- **余白 1440 → 1134（20mm）**（article 以外）。1440 のままだと 12pt 本文で 1 行 37 字しか入らず短い
 - **段間 720 → 425（7.5mm）**。720 は 2 段組には広すぎる
 - **行グリッド 466 → 400**（`TIGHT_LINE_PITCH`）。466 は 12pt で約 1.94 行と広すぎる
 - **2段組のみ本文 10.5pt**（`COMPACT_BODY_SIZE`）。12pt では 1 段が 17 字しか入らない
   行グリッドも 350（`COMPACT_LINE_PITCH`）に合わせ、article と同じ約 1.67 行の比率にしている
 
-生成物はgitignore対象。`task compile:templates`または初回DOCX生成で作成する。
+生成物はgitignore対象。`task setup`が`task compile:templates`を自動実行し、Word 3種類と
+PPTX／POTX を生成する。再生成は`task compile:templates`。初回DOCX生成も Word の不足時に生成する。
+Word の文書プロパティは作成者「drafter」だけに置き換え、PPTX の作成者・更新者も「drafter」とする。
 
 論文ごとの既定は`<PAPERS_DIR>/<paper>/paper.yml`で指定する。
 例: `word_template: 0_Article_template.docx`。コマンドライン指定が優先。
@@ -139,20 +146,64 @@ PPTX は `fit_centered` で図を領域の中央に置く。表はネイティ�
 - スキルは `<skill-name>/SKILL.md` 形式で共有する。frontmatter の `name` と `description` は必須
 - `.claude/settings.json` は Claude 固有のため実ファイルのまま管理する
 
+#### 節単位の論文執筆
+
+論文本文の執筆・改稿は
+[write-paper](../.agents/skills/write-paper/SKILL.md) に従い、
+節（`\section`）ごとに別の `paper-writer` へ必ず委譲する。
+配下の項は同じ担当が執筆し、親は構成管理・統合・節間の整合性確認を行う。
+Claude 用の定義は [.agents/agents/paper-writer.md](../.agents/agents/paper-writer.md)、
+Codex 用は [.codex/agents/paper-writer.toml](../.codex/agents/paper-writer.toml) を正本とする。
+モデルと推論強度は各定義で指定する。
+両定義は、内容の受領・根拠確認・構成・執筆・執筆内容の確認の5 Phaseで進める。
+共通の文体・番号・参照・記号定義・根拠・再現条件・未取得情報の扱いは
+[共通記述基準](../.agents/skills/write-paper/references/writing-standards.md)を参照する。
+執筆とレビューの両担当が適用し、不足はorchestratorへ集約する。
+本文から日本語・英語を判断し、論文の文体で簡潔かつ一意に記述する。
+担当範囲のTeX・Markdown編集、画像の読み取り・生成、配置に必要なコピー・移動を許可する。
+生成画像は実測データとして扱わない。実行権限は親のサンドボックス・承認設定に従う。
+設定フィールドは [Codex](https://learn.chatgpt.com/docs/agent-configuration/subagents) と
+[Claude](https://code.claude.com/docs/en/sub-agents) の公式仕様に従う。
+
+#### 論点別の論文レビュー
+
+`.agents/skills/review-paper/SKILL.md` は、指定項目の専門的妥当性、記述の齟齬、冗長表現を
+読み取り専用で確認する。箇所・根拠・重要度・最小限の修正案を示し、資料不足は判断保留にする。
+既存の `task review`（セクション構造に基づくAIレビュー）とは独立して使う。
+`verify-equation` は導出・次元・規約・適用条件を、`verify-citation` は原稿の主張を
+引用元PDF・DOI・abstractと照合する。資料不足や判読不能は判断保留とし、確認範囲を明記する。
+`verify-results` は本文・図表と元データを、`check-reproducibility` は器具・実験条件と
+計算環境・手順を、`check-submission` は投稿先の公式要件と未解決箇所の残存を確認する。
+使い分けは[論文執筆のガードレール](operations/paper-guardrails.md)を参照。
+
+#### セッション開始時の同期
+
+`.agents/hooks/start.py` を、Codex の `.codex/hooks.json` と Claude の
+`.claude/settings.json` の `SessionStart`（startup／resume）から呼ぶ。
+現在のブランチの upstream に `git pull --ff-only --no-rebase --no-autostash` を試みる。
+Gitea 固有のAPIや利用者のコミット操作は不要。認証を対話入力せず、15秒で打ち切る。
+通信失敗・upstream 未設定・分岐・作業内容との競合などは無視して、セッションを継続する。
+merge・rebase・自動stashは行わない。Codex は初回に `/hooks` で hook の信頼確認が必要。
+設定形式は [Codex](https://learn.chatgpt.com/docs/hooks) と
+[Claude](https://code.claude.com/docs/en/hooks) の公式仕様に従う。
+
 #### Codex カスタムエージェント (`.codex/agents/`)
 
 各 TOML は `name`・`description`・`developer_instructions` を定義する。
-モデルは指定せず親の設定を引き継ぐ。実装用のカスタムエージェントは追加しない。
+`paper-writer` は `gpt-6.2-sol` と `model_reasoning_effort = "medium"` を指定する。
+その他はモデルを指定せず親の設定を引き継ぐ。実装用のカスタムエージェントは追加しない。
 
 | エージェント | 役割 |
 |---|---|
-| `paper-writer` | 資料・研究結果に基づく専門文書の執筆・改稿。主張と根拠を対応させる |
+| `paper-writer` | 指定された1節と配下の項の執筆・改稿。主張と根拠を対応させる |
 | `paper-reviewer` | 正確さ・根拠・論理・再現性の読み取り専用レビュー |
 | `pr-creator` | 明示指示を受けた差分のコミットと、ユーザー承認後のリモート変更 |
 
 `paper-reviewer` は既存の `drafter.reviewer` と同じくセクション単位で評価し、
 日本語の箇条書きで `[重要度: 高/中/低]` と修正案を示す。
 構造ルールに加え、専門的な内容の妥当性を評価する。既存の Python レビュー処理は変更しない。
+Claude 用も `.agents/agents/paper-reviewer.md` に定義し、両方とも依頼の論点に応じて
+数式・引用スキルを使う。執筆担当とは独立して批評し、原稿は編集しない。
 
 ### Fonts / Task / Compose builds
 

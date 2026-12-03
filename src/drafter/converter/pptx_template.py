@@ -2,7 +2,7 @@
 
 A4 縦・余白大・装飾なしの空白スライド 1 枚（レイアウト「図表」）だけを持つテンプレートを、
 python-pptx 同梱の既定テンプレートから組み立てる。外部の proprietary なファイルには依存しない。
-配色は研究室の発表用テンプレート（koizumilab-presen）のテーマ配色の値を定数として持つ。
+配色は図表用のテーマ配色として定数で定義する。
 """
 
 from __future__ import annotations
@@ -41,8 +41,8 @@ MARGIN_EMU = MARGIN_MM * EMU_PER_MM
 LATIN_FONT = "Times New Roman"
 EAST_ASIAN_FONT = "MS P ゴシック"
 
-COLOR_SCHEME_NAME = "小泉研"
-# koizumilab-presen のテーマ配色。順序は DrawingML の clrScheme の要素順に従う。
+COLOR_SCHEME_NAME = "Drafter"
+# 順序は DrawingML の clrScheme の要素順に従う。
 THEME_COLORS: tuple[tuple[str, str], ...] = (
     ("dk1", "000000"),
     ("lt1", "FFFFFF"),

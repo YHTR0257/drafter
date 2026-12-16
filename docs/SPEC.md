@@ -58,6 +58,18 @@ docx ライターがそれを捨ててしまう（本文が丸ごと消える）
 Pandoc は `\graphicspath` を解釈しないので、`cli.py`の
 `--resource-path`で`.`と`/workspace/figures`を明示している。
 
+Pandoc は `\tableofcontents` も無視する。本文（`\begin{document}` 以降。なければ全体）に
+`\tableofcontents` があれば、`toc.py` が `--toc`・`--toc-depth`・`toc-title` を渡し、DOCX に Word の目次フィールドを入れる。
+コメント・verbatim・マクロ定義の中は数えない。
+- 深さ: `\tableofcontents` より前の最後の `\setcounter{tocdepth}`。なければ文書クラスの既定値
+  （jlreq・article は3、book・report・jsarticle は2、jsbook・ltjsbook は1 など。不明なクラスは章があれば2、なければ3）。
+- Pandoc は本文に `\chapter` があると `\section` を見出し2に、`\part` があると見出し3にする。
+  `--toc-depth` はこの分だけ `tocdepth` に足す。結果が1未満なら目次を入れない。
+- 題名: `\tableofcontents` より前の `\renewcommand{\contentsname}`（LaTeX の命令は除く）。
+  なければ和文クラス（jlreq・js*・ltjs*・bxjs* など）は「目次」、他は Pandoc の既定。
+- article テンプレートの表紙の上下中央揃え（`cover_page.py`）は、目次より前だけに掛ける。
+- 目次の中身は Word で開いて「フィールドの更新」をすると入る。
+
 #### Word テンプレート
 
 `task compile:templates` で `templates/msword/` に3種類を生成する。体裁は
@@ -247,6 +259,8 @@ src/drafter/                    tests/drafter/
 ├── converter/config.py     →   ├── converter/test_config.py（中間ファイルのパス導出含む）
 ├── converter/thesis_paper  →   ├── converter/test_thesis_paper.py・test_thesis_pipeline.py
 ├── converter/pptx_figures  →   ├── converter/test_pptx_figures.py
+├── converter/toc.py        →   ├── converter/test_toc.py
+├── converter/cover_page.py →   ├── converter/test_cover_page.py
 └── converter/word_template →   └── converter/test_word_template.py
 ```
 

@@ -1,5 +1,7 @@
 """変換後の DOCX で、表紙（最初の章見出しより前）を上下中央に揃える。
 
+目次（Pandoc の `--toc` による `w:sdt`）が章見出しより前にあれば、表紙は目次より前とする。
+
 `w:vAlign` はセクション単位の設定なので、表紙と本文の間にセクション区切りを挿入し、
 表紙側のセクションだけ `center` にする。本文側（末尾の `w:sectPr`）は変えない。
 """
@@ -13,6 +15,9 @@ from pathlib import Path
 _DOCUMENT = "word/document.xml"
 _FINAL_SECT_PR = re.compile(r"<w:sectPr\b(?:(?!<w:sectPr\b).)*?</w:sectPr>\s*</w:body>", re.DOTALL)
 _FIRST_HEADING = re.compile(r'<w:pStyle w:val="Heading1"\s*/>')
+_TOC_BLOCK = re.compile(
+    r'<w:sdt>(?:(?!</w:sdt>).)*?<w:docPartGallery w:val="Table of Contents"', re.DOTALL
+)
 
 
 def center_cover_page_xml(xml: str) -> str:
@@ -22,6 +27,9 @@ def center_cover_page_xml(xml: str) -> str:
     if not sect or not heading:
         return xml
     start = max(xml.rfind("<w:p>", 0, heading.start()), xml.rfind("<w:p ", 0, heading.start()))
+    toc = _TOC_BLOCK.search(xml, 0, heading.start())
+    if toc is not None:
+        start = toc.start()
     body = xml.find("<w:body>")
     if start < 0 or body < 0 or not xml[body + len("<w:body>") : start].strip():
         return xml

@@ -8,6 +8,7 @@ raw block として保持し、docx ライターがそれを捨ててしまう�
 from __future__ import annotations
 
 import os
+import shlex
 import subprocess
 import sys
 import warnings
@@ -27,6 +28,7 @@ from drafter.converter.thesis_paper import (
     prepare,
     resolve_image,
 )
+from drafter.converter.toc import table_of_contents
 from drafter.converter.word_template import ARTICLE_SPEC
 
 #: resolve_inputs() が未検出ファイルの位置に埋め込むマーカー。
@@ -204,8 +206,9 @@ def run(
         defaults=defaults,
         resource_path=list(resource_path),
         csl=csl,
+        toc=table_of_contents(expanded_path.read_text(encoding="utf-8")),
     )
-    click.echo(f"run: {' '.join(cmd)}")
+    click.echo(f"run: {shlex.join(cmd)}")
     result = subprocess.run(cmd, check=False)
     if result.returncode != 0:
         target.unlink(missing_ok=True)

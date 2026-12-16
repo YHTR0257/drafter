@@ -17,3 +17,13 @@ def test_inserts_centered_section_break_before_first_chapter() -> None:
 def test_no_cover_content_is_unchanged() -> None:
     xml = _doc("")
     assert center_cover_page_xml(xml) == xml
+
+
+def test_table_of_contents_stays_out_of_the_cover() -> None:
+    toc = (
+        '<w:sdt><w:sdtPr><w:docPartObj><w:docPartGallery w:val="Table of Contents" />'
+        "</w:docPartObj></w:sdtPr><w:sdtContent><w:p><w:r>TOC</w:r></w:p></w:sdtContent></w:sdt>"
+    )
+    out = center_cover_page_xml(_doc("<w:p><w:r>T</w:r></w:p>" + toc))
+    assert out.index('<w:vAlign w:val="center"/>') < out.index("<w:sdt>")
+    assert out.index("<w:r>T</w:r>") < out.index('<w:vAlign w:val="center"/>')

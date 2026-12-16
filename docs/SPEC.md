@@ -58,6 +58,13 @@ docx ライターがそれを捨ててしまう（本文が丸ごと消える）
 Pandoc は `\graphicspath` を解釈しないので、`cli.py`の
 `--resource-path`で`.`と`/workspace/figures`を明示している。
 
+Pandoc は `\tableofcontents` も無視する。本文（`\begin{document}` 以降）に
+`\tableofcontents` があれば、`toc.py` が `--toc` と `--toc-depth` を渡し、DOCX に Word の目次フィールドを入れる。
+深さは `\tableofcontents` より前の最後の `\setcounter{tocdepth}` に従う（既定は `\chapter` があれば2、なければ3）。
+`\chapter` があると Pandoc は章を見出し1にするため、`--toc-depth` は `tocdepth` + 1 になる。
+題名は `\renewcommand{\contentsname}` があればそれ、和文クラス（jlreq など）なら「目次」、他は Pandoc の既定。
+目次の中身は Word で開いて「フィールドの更新」をすると入る。
+
 #### Word テンプレート
 
 `task compile:templates` で `templates/msword/` に3種類を生成する。体裁は

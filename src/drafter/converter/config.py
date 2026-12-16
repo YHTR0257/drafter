@@ -11,6 +11,8 @@ from typing import Any
 
 import yaml
 
+from drafter.converter.toc import TableOfContents
+
 
 def build_expanded_tex_path(output: Path) -> Path:
     """`\\input{}` 展開済み中間ファイルの出力先を返す。
@@ -54,6 +56,7 @@ def build_pandoc_command(
     defaults: Path | None,
     resource_path: list[Path] | None = None,
     csl: Path | None = None,
+    toc: TableOfContents | None = None,
 ) -> list[str]:
     """pandoc コマンドライン引数のリストを組み立てる。
 
@@ -64,6 +67,7 @@ def build_pandoc_command(
         template: Word テンプレート（--reference-doc）。
         defaults: Pandoc defaults YAML ファイル。
         csl: 引用形式を指定する CSL ファイル。
+        toc: 目次の設定。指定すると Word の目次フィールドを入れる。
         resource_path: 画像などの探索先。Pandoc は \\graphicspath を解釈せず、
             既定の探索先も入力ファイルのあるディレクトリになるため明示が要る。
 
@@ -83,6 +87,11 @@ def build_pandoc_command(
 
     if csl is not None:
         cmd += [f"--csl={csl}"]
+
+    if toc is not None:
+        cmd += ["--toc", f"--toc-depth={toc.depth}"]
+        if toc.title is not None:
+            cmd += ["--metadata", f"toc-title={toc.title}"]
 
     if resource_path:
         cmd += [f"--resource-path={os.pathsep.join(str(p) for p in resource_path)}"]

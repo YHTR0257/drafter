@@ -27,6 +27,7 @@ from drafter.converter.thesis_paper import (
     prepare,
     resolve_image,
 )
+from drafter.converter.toc import table_of_contents
 from drafter.converter.word_template import ARTICLE_SPEC
 
 #: resolve_inputs() が未検出ファイルの位置に埋め込むマーカー。
@@ -204,6 +205,7 @@ def run(
         defaults=defaults,
         resource_path=list(resource_path),
         csl=csl,
+        toc=table_of_contents(expanded_path.read_text(encoding="utf-8")),
     )
     click.echo(f"run: {' '.join(cmd)}")
     result = subprocess.run(cmd, check=False)

@@ -10,6 +10,7 @@ from drafter.linter.rules.pandoc_compat import (
     LintError,
     _check_caption_footnote,
     _check_input_files,
+    _check_undefined_macros,
     _check_unlabeled_equations,
     check_pandoc_compat,
 )
@@ -149,3 +150,25 @@ class TestCheckPandocCompat:
         doc = make_doc(content, root)
         errors = check_pandoc_compat(doc)
         assert all(isinstance(e, LintError) for e in errors)
+
+
+# ---------------------------------------------------------------------------
+# _check_undefined_macros
+# ---------------------------------------------------------------------------
+
+
+class TestCheckUndefinedMacros:
+    def test_standard_macros_not_reported(self, tmp_path: Path) -> None:
+        content = (
+            "\\newcommand{\\Foo}{x}\n"
+            "\\renewcommand{\\theHequation}{\\theHsubsection.\\arabic{equation}}\n"
+            "$a\\Longleftrightarrow b$\n"
+        )
+        doc = make_doc(content, tmp_path / "main.tex")
+        assert _check_undefined_macros(doc) == []
+
+    def test_unknown_custom_macro_reported(self, tmp_path: Path) -> None:
+        content = "\\newcommand{\\Foo}{x}\n\\MyMacro\n"
+        doc = make_doc(content, tmp_path / "main.tex")
+        errors = _check_undefined_macros(doc)
+        assert [e.rule for e in errors] == ["pandoc-compat/undefined-macro"]

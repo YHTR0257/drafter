@@ -93,7 +93,14 @@ Pandoc の前に次を行い、`dist/<名前>-figures.pptx` を書き出す。�
    `\caption*` の図表は番号を付けない（カウンターも進めない）。番号は文字列（`3.2.1-4` 等）で持ち、
    PPTX の caption とDOCX の参照に同じ値を使う。
 3. `\ref`・`\autoref`・`\cref`・`\Cref` を `Fig. N`／`Table N` に置換。直前に「図」「表」「Fig.」
-   「Table」がある `\ref` は番号のみ（接頭辞の二重化を避ける）。図表以外のラベルは触らない。
+   「Table」がある `\ref` は番号のみ（接頭辞の二重化を避ける）。
+   節・項と数式のラベルへの参照（`\eqref` は `(N)`）も PDF と同じ番号に置換する。見出しは
+   `secnumdepth`（`\setcounter` が優先。jlreq は subsubsection まで、他は subsection まで）に従い、
+   番号の付かない見出し（`*` 付き・`\paragraph` 等）の `\label` は直前の番号付き見出しの番号になる。
+   `\appendix` 以降の章は A, B, …。数式は `\counterwithin(*){equation}`・`\renewcommand{\theequation}`
+   に従って数え、`equation`（`\nonumber`・`\notag`・`\tag` を含むものと `*` 付きを除く）の末尾に
+   `\qquad\text{(N)}` を書き込む（Pandoc は `\tag` を DOCX に出さないため）。Word テンプレートの見出し
+   番号と書式が違う参照（付録・subsubsection 以下）は警告する。
 4. 環境（画像・表）を本文から除き、その位置に `Fig. N <caption>`／`Table N <caption>` を独立した段落
    で残す（caption は LaTeX のまま。`\label` は除く）。DOCX は `template-article.docx` で変換する。
 5. 画像・図の問題（画像が見つからない・許可外のパス・壊れたPNG・複数の画像・入れ子のcaption・複数の

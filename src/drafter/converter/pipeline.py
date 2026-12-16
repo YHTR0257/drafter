@@ -8,6 +8,7 @@ raw block として保持し、docx ライターがそれを捨ててしまう�
 from __future__ import annotations
 
 import os
+import shlex
 import subprocess
 import sys
 import warnings
@@ -207,7 +208,7 @@ def run(
         csl=csl,
         toc=table_of_contents(expanded_path.read_text(encoding="utf-8")),
     )
-    click.echo(f"run: {' '.join(cmd)}")
+    click.echo(f"run: {shlex.join(cmd)}")
     result = subprocess.run(cmd, check=False)
     if result.returncode != 0:
         target.unlink(missing_ok=True)

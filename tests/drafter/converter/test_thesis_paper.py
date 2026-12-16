@@ -11,7 +11,9 @@ from PIL import Image
 from drafter.converter.thesis_paper import (
     OutsideAllowedDirectories,
     find_floats,
+    insert_equation_numbers,
     mask_comments,
+    number_cross_references,
     number_floats,
     parse_graphicspath,
     parse_tabular,
@@ -110,8 +112,9 @@ def test_references_become_fig_and_table_numbers() -> None:
     prepared = prepare(DOC)
     assert "Fig. 1" in prepared.tex and "Table 1" in prepared.tex
     assert "Fig. 2, Table 1" in prepared.tex  # \cref{fig:b,tab:x}
-    assert "\\ref{eq:1}" in prepared.tex  # equations and sections are left alone
-    assert "\\ref{sec:m}" in prepared.tex
+    assert "式~1" in prepared.tex  # equations and sections get the PDF number
+    assert "節~1" in prepared.tex
+    assert "\\qquad\\text{(1)}\\end{equation}" in prepared.tex
     assert prepared.warnings == []
 
 
@@ -732,3 +735,66 @@ def test_a_valid_candidate_wins_over_an_outside_one(tmp_path: Path) -> None:
     paper.mkdir()
     (paper / "x.png").symlink_to(outside / "x.png")
     assert resolve_image("x", [paper, figures], []) == (figures / "x.png").resolve()
+
+
+# --- sections and equations --------------------------------------------------------------------
+
+THESIS = r"""
+\documentclass[book]{jlreq}
+\counterwithin*{equation}{section}
+\counterwithin*{equation}{subsection}
+\renewcommand{\theequation}{\thesubsection-\arabic{equation}}
+\begin{document}
+\chapter{One}
+\chapter{Two}\label{chap:two}
+\section{S}
+\begin{equation}a=b\label{eq:s}\end{equation}
+\subsection{T}\label{sec:t}
+\begin{equation}c=d\label{eq:t}\end{equation}
+\begin{equation*}e=f\end{equation*}
+\begin{equation}g=h\nonumber\end{equation}
+\begin{equation}i=j\label{eq:t2}\end{equation}
+\subsubsection{U}\label{sec:u}
+\paragraph{P}\label{sec:p}
+\section*{Unnumbered}\label{sec:star}
+\appendix
+\chapter{Derivation}
+\begin{equation}k=l\label{eq:app}\end{equation}
+\end{document}
+"""
+
+
+def test_cross_references_follow_the_pdf_numbering() -> None:
+    refs = number_cross_references(THESIS)
+    assert refs.numbers["chap:two"] == "2"
+    assert refs.numbers["eq:s"] == "2.1.0-1"
+    assert refs.numbers["sec:t"] == "2.1.1"
+    assert refs.numbers["eq:t"] == "2.1.1-1"
+    assert refs.numbers["eq:t2"] == "2.1.1-2"  # starred and \nonumber equations are skipped
+    assert refs.numbers["sec:u"] == "2.1.1.1"  # jlreq numbers subsubsections
+    assert refs.numbers["sec:p"] == "2.1.1.1"  # \paragraph is unnumbered: parent number
+    assert refs.numbers["sec:star"] == "2.1.1.1"  # \section* does not step the counter
+    assert refs.numbers["eq:app"] == "A.0.0-1"
+    assert {"sec:u", "sec:p", "sec:star"} <= refs.word_mismatch
+    assert "eq:app" not in refs.word_mismatch  # equation numbers are written into the DOCX
+    assert refs.warnings == []
+
+
+def test_equation_numbers_are_written_into_the_equation() -> None:
+    out = insert_equation_numbers(THESIS, number_cross_references(THESIS))
+    assert "a=b\\label{eq:s}\\qquad\\text{(2.1.0-1)}\\end{equation}" in out
+    assert "e=f\\end{equation*}" in out
+    assert "g=h\\nonumber\\end{equation}" in out
+
+
+def test_section_and_equation_references_are_replaced() -> None:
+    body = THESIS + "式\\eqref{eq:t}と\\ref{eq:t}, \\ref{sec:t}項, \\ref{sec:u}"
+    out, warnings = replace_references(body, [], number_cross_references(body))
+    assert out.endswith("式(2.1.1-1)と2.1.1-1, 2.1.1項, 2.1.1.1")
+    assert any(w.startswith("sec:u: the reference uses the PDF number") for w in warnings)
+
+
+def test_without_chapters_equations_are_numbered_through() -> None:
+    tex = "\\section{A}\\begin{equation}x\\label{eq:a}\\end{equation}\\section{B}\\label{sec:b}"
+    refs = number_cross_references(tex)
+    assert refs.numbers == {"eq:a": "1", "sec:b": "2"}

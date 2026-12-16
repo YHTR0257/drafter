@@ -6,6 +6,8 @@ Pandoc に渡す前の TeX（``\\input{}`` 展開済み）に対して、次の�
 1. ``figure``/``table`` 環境（``*`` 付きを含む）を出現順に取り出し、図と表を別々に採番する。
    番号は原稿の ``\\counterwithin``・``\\renewcommand{\\thefigure}`` に従い、PDF の番号と一致させる。
 2. ``\\ref``・``\\autoref``・``\\cref``・``\\Cref`` を ``Fig. N``／``Table N`` に置き換える。
+   節・項と数式のラベルへの参照（``\\eqref`` を含む）は、PDF と同じ番号に置き換える。
+   番号付きの ``equation`` には、その番号を式の末尾に書き込む（Pandoc は ``\\tag`` を捨てるため）。
 3. 環境（画像・表）を本文から取り除き、その位置に caption を段落として残す。
 
 ``%`` 以降のコメント、verbatim 系の環境、``\\newcommand`` の本体は解析から除く（位置は変えない）。
@@ -34,7 +36,7 @@ _PREFIXED = re.compile(
     r"(?:(?<![A-Za-z])(?:Figs?\.?|Figure|Tables?|Tab\.?)"
     r"|(?:(?<=[\s、。，．,.;:!?()（）「」『』\[\]~とやのはがをにでもへ])|^)(?:図|表))\s*~?\s*$"
 )
-_REF = re.compile(r"\\(ref|autoref|cref|Cref)\s*\{([^{}]*)\}")
+_REF = re.compile(r"\\(ref|eqref|autoref|cref|Cref)\s*\{([^{}]*)\}")
 _TABULAR = re.compile(r"\\begin\{(tabular\*?|tabularx|longtable)\}")
 _NESTED_ENV = re.compile(r"\\begin\{(subfigure|subtable|minipage)\}")
 _NESTED_MACRO = re.compile(r"\\(?:subfloat|subcaptionbox)\b")
@@ -518,9 +520,11 @@ def _tokenize_counter(body: str) -> list[tuple[str, str]] | None:
         char = body[index]
         if char == "\\":
             arabic = re.match(
-                r"\\arabic\s*\{(chapter|section|subsection|figure|table)\}", body[index:]
+                r"\\arabic\s*\{(chapter|section|subsection|figure|table|equation)\}", body[index:]
             )
-            level = re.match(r"\\the(chapter|section|subsection)(?![A-Za-z])", body[index:])
+            level = re.match(
+                r"\\the(chapter|section|subsection|subsubsection)(?![A-Za-z])", body[index:]
+            )
             if arabic:
                 tokens.append(("arabic", arabic.group(1)))
                 index += arabic.end()
@@ -649,10 +653,165 @@ def number_floats(floats: list[Float], tex: str = "") -> list[str]:
     return warnings
 
 
-def replace_references(tex: str, floats: list[Float]) -> tuple[str, list[str]]:
+_XREF_HEADING = re.compile(
+    r"\\(chapter|section|subsection|subsubsection|paragraph|subparagraph)(\*?)(?![A-Za-z])"
+    r"\s*(?:\[[^\]]*\])?\s*\{"
+)
+_XREF_LEVELS = ("chapter", "section", "subsection", "subsubsection", "paragraph", "subparagraph")
+_EQUATION_ENV = re.compile(r"\\begin\{equation\}")
+_NO_NUMBER = re.compile(r"\\(?:nonumber|notag|tag)(?![A-Za-z])")
+
+
+@dataclass
+class CrossReferences:
+    """節・項と数式のラベルに付く番号（PDF の ``\\ref`` と同じ文字列）。"""
+
+    numbers: dict[str, str] = field(default_factory=dict)
+    equations: list[tuple[int, str]] = field(default_factory=list)  # (\\end{equation} の位置, 番号)
+    word_mismatch: set[str] = field(default_factory=set)  # Word の見出し番号と書式が違うラベル
+    warnings: list[str] = field(default_factory=list)
+
+
+def _secnumdepth(masked: str) -> int:
+    """番号を付ける見出しの深さ（chapter=0）。``\\setcounter{secnumdepth}`` が優先。"""
+    found = re.search(r"\\setcounter\s*\{secnumdepth\}\s*\{(-?\d+)\}", masked)
+    if found:
+        return int(found.group(1))
+    # jlreq は subsubsection まで、標準の book/report は subsection まで番号を付ける。
+    return 3 if re.search(r"\\documentclass\s*(?:\[[^\]]*\])?\s*\{jlreq\}", masked) else 2
+
+
+def _alph(value: int) -> str:
+    return chr(ord("A") + value - 1) if 1 <= value <= 26 else str(value)
+
+
+def number_cross_references(tex: str) -> CrossReferences:
+    """見出しと ``equation`` を PDF と同じ規則で数え、ラベルの番号を求める。
+
+    ``\\label`` は LaTeX と同じく、直前に番号が進んだもの（番号付きの見出し、または囲んでいる
+    ``equation``）の番号を受け取る。番号の付かない見出し（``*`` 付き、``secnumdepth`` より深い
+    ``\\paragraph`` 等）は番号を進めない。数式番号は ``\\counterwithin(*){equation}{...}`` の
+    リセット階層と ``\\renewcommand{\\theequation}`` に従う。``\\appendix`` 以降の章は A, B, ...。
+    """
+    masked = mask_comments(tex)
+    code = mask_code(masked)
+    refs = CrossReferences()
+    depth_limit = _secnumdepth(masked)
+    has_chapters = re.search(r"\\chapter(?![A-Za-z])", code) is not None
+    resets = set()
+    formatted_within: str | None = None
+    pattern = r"\\(?:counterwithin|numberwithin)(\*?)\s*\{equation\}\s*\{(\w+)\}"
+    for m in re.finditer(pattern, masked):
+        resets.add(m.group(2))
+        if not m.group(1):
+            formatted_within = m.group(2)
+    if has_chapters:  # book/report 系は既定で章ごとに数式番号をリセットする
+        if not resets:
+            formatted_within = "chapter"
+        resets.add("chapter")
+    tokens: list[tuple[str, str]] | None = None
+    renew = re.search(r"\\renewcommand\*?\s*\{?\\theequation\}?\s*\{", masked)
+    if renew:
+        group = read_group(masked, renew.end() - 1)
+        tokens = _tokenize_counter(group[0]) if group else None
+        if tokens is None:
+            refs.warnings.append(
+                "\\theequation could not be interpreted; using the default equation numbering"
+            )
+    appendix_match = re.search(r"\\appendix(?![A-Za-z])", code)
+    appendix_at = appendix_match.start() if appendix_match else len(code) + 1
+
+    counters = dict.fromkeys(_XREF_LEVELS, 0)
+    in_appendix = False
+
+    def the(level: str) -> str:
+        top = 0 if has_chapters else 1
+        parts = []
+        for index, name in enumerate(_XREF_LEVELS[top : _XREF_LEVELS.index(level) + 1]):
+            value = counters[name]
+            letter = index == 0 and name == "chapter" and in_appendix
+            parts.append(_alph(value) if letter else str(value))
+        return ".".join(parts)
+
+    def equation_number(value: int) -> str:
+        if tokens is not None:
+            out = []
+            for kind, argument in tokens:
+                if kind == "lit":
+                    out.append(argument)
+                elif kind == "the":
+                    out.append(the(argument))
+                else:
+                    out.append(str(value if argument == "equation" else counters.get(argument, 0)))
+            return "".join(out)
+        if formatted_within:
+            return f"{the(formatted_within)}.{value}"
+        return str(value)
+
+    events: list[tuple[int, str, re.Match[str]]] = []
+    events += [(m.start(), "heading", m) for m in _XREF_HEADING.finditer(code)]
+    events += [(m.start(), "equation", m) for m in _EQUATION_ENV.finditer(code)]
+    events += [(m.start(), "label", m) for m in _LABEL.finditer(code)]
+    events.sort(key=lambda event: event[0])
+
+    equation_value = 0
+    current = ""
+    current_mismatch = False
+    equation_span: tuple[int, int, str] | None = None
+    for position, kind, match in events:
+        if not in_appendix and position > appendix_at:
+            in_appendix = True
+            counters["chapter"] = 0
+        if kind == "heading":
+            level, star = match.group(1), match.group(2)
+            depth = _XREF_LEVELS.index(level)
+            if star or depth > depth_limit:
+                continue
+            counters[level] += 1
+            for lower in _XREF_LEVELS[depth + 1 :]:
+                counters[lower] = 0
+            if level in resets:
+                equation_value = 0
+            current = the(level)
+            # Word テンプレートは章を「第N章」、項の下を a) で採番し、付録も続き番号にする。
+            current_mismatch = in_appendix or depth >= 3
+        elif kind == "equation":
+            end = code.find("\\end{equation}", match.end())
+            if end == -1:
+                refs.warnings.append("unclosed \\begin{equation}; equation numbers may be wrong")
+                break
+            if _NO_NUMBER.search(code[match.end() : end]):
+                continue
+            equation_value += 1
+            number = equation_number(equation_value)
+            refs.equations.append((end, number))
+            equation_span = (match.start(), end, number)
+        else:
+            name = match.group(1).strip()
+            if equation_span and equation_span[0] < position < equation_span[1]:
+                refs.numbers[name] = equation_span[2]
+            elif current:
+                refs.numbers[name] = current
+                if current_mismatch:
+                    refs.word_mismatch.add(name)
+    return refs
+
+
+def insert_equation_numbers(tex: str, refs: CrossReferences) -> str:
+    """番号付きの ``equation`` の末尾に ``\\qquad\\text{(番号)}`` を書き込む。"""
+    out = tex
+    for end, number in sorted(refs.equations, reverse=True):
+        out = f"{out[:end]}\\qquad\\text{{({number})}}{out[end:]}"
+    return out
+
+
+def replace_references(
+    tex: str, floats: list[Float], refs: CrossReferences | None = None
+) -> tuple[str, list[str]]:
     """``\\ref`` 系を ``Fig. N``／``Table N`` に置き換える。(置換後の TeX, 警告) を返す。
 
-    図表以外のラベル（節・数式）への参照は触らない。どの ``\\label`` にも無いラベルは警告する。
+    ``refs`` を渡すと、節・項と数式のラベルも PDF と同じ番号にする（``\\eqref`` は ``(N)``）。
+    渡さなければ図表以外のラベルは触らない。どの ``\\label`` にも無いラベルは警告する。
     ``\\cref{fig:a, sec:x}`` のように図表と他のラベルが混ざる場合は、ラベルごとに処理し、
     図表以外は ``\\ref{sec:x}`` のまま残す。``図~\\ref{}`` のように直前に「図」「表」「Fig.」
     「Table」がある ``\\ref`` は、接頭辞が二重にならないよう番号だけにする。
@@ -671,9 +830,17 @@ def replace_references(tex: str, floats: list[Float]) -> tuple[str, list[str]]:
             for name in labels
             if name not in by_label and name not in defined
         )
-        known = [name for name in labels if name in by_label]
-        if not known:
-            return match.group(0)
+        numbers = refs.numbers if refs else {}
+        for name in labels:
+            if refs and name in refs.word_mismatch and name not in by_label:
+                mismatched.add(name)
+        if not any(name in by_label for name in labels):
+            if not numbers or not all(name in numbers for name in labels):
+                return match.group(0)
+            values = [numbers[name] for name in labels]
+            if match.group(1) == "eqref":
+                return ", ".join(f"({value})" for value in values)
+            return ", ".join(values)
         if match.group(1) == "ref" and len(labels) == 1:
             start = max(0, match.start() - 12)
             # 切り出しの先頭が文頭と区別できるよう、途中から切ったときは目印を付ける。
@@ -682,10 +849,20 @@ def replace_references(tex: str, floats: list[Float]) -> tuple[str, list[str]]:
                 item = by_label[labels[0]]
                 return item.display or str(item.number)
         return ", ".join(
-            by_label[name].tag if name in by_label else f"\\ref{{{name}}}" for name in labels
+            by_label[name].tag
+            if name in by_label
+            else (refs.numbers[name] if refs and name in refs.numbers else f"\\ref{{{name}}}")
+            for name in labels
         )
 
-    return _REF.sub(replace, tex), sorted(set(warnings))
+    mismatched: set[str] = set()
+    out = _REF.sub(replace, tex)
+    warnings.extend(
+        f"{name}: the reference uses the PDF number, but the Word template numbers this "
+        "heading differently (chapter title, appendix or below subsection)"
+        for name in mismatched
+    )
+    return out, sorted(set(warnings))
 
 
 def remove_floats(tex: str, floats: list[Float], *, keep_captions: bool = True) -> str:
@@ -722,9 +899,11 @@ class Prepared:
 
 def prepare(tex: str) -> Prepared:
     """展開済み TeX から図表を取り出し、本文側を Pandoc に渡せる形にする。"""
+    refs = number_cross_references(tex)
+    tex = insert_equation_numbers(tex, refs)
     floats = find_floats(tex)
-    numbering_warnings = number_floats(floats, tex)
-    body, warnings = replace_references(remove_floats(tex, floats), floats)
+    numbering_warnings = refs.warnings + number_floats(floats, tex)
+    body, warnings = replace_references(remove_floats(tex, floats), floats, refs)
     return Prepared(
         tex=body,
         floats=floats,

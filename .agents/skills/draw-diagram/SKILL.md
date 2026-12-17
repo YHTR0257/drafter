@@ -8,6 +8,7 @@ description: 論文用の概念図をdraw.ioまたはPlantUMLで作成し、`tas
 ソースは `FIGURES_DIR`（`.env`。省略時は `figures/`）の `<図名>/` に置く（既定の `figures/` は `.gitignore` 対象で、コミットされない）。
 出力名はソース内に書き、Taskには入力パスだけを渡す。
 詳細は `docs/operations/figures.md`。
+解析リポジトリのプロットから組む結果図はcompose-figureに従う。
 
 ## 1. 形式を選ぶ
 
@@ -15,7 +16,7 @@ description: 論文用の概念図をdraw.ioまたはPlantUMLで作成し、`tas
 |---|---|---|
 | 配置・色・自由な構図が要る概念図 | draw.io（`.drawio`） | 位置を手で決められる |
 | シーケンス・クラス・状態・アクティビティなど構造が決まった図 | PlantUML（`.puml`） | テキストで差分管理できる |
-| 掲載先がPPTX | PNG出力 | draw.ioは3倍、PlantUMLは300dpiで書き出す |
+| 掲載先がPPTX／100%で貼る論文図 | PNG出力 | draw.ioは3倍・216dpi（1単位 = 1pt）、PlantUMLは300dpiで書き出す |
 | 掲載先がLaTeX／DOCX | SVGまたはPDF | ベクターで拡大に強い |
 
 ## 2. 事前確認
@@ -30,6 +31,8 @@ description: 論文用の概念図をdraw.ioまたはPlantUMLで作成し、`tas
   - draw.io: ページの空白をクリックし、Edit Dataで `output` を追加する。複数ページは各ページに別名を指定する。
 - 日本語を含む図は、フォントを指定する（PlantUMLは `skinparam defaultFontName "Hiragino Sans"` など、環境にあるフォント）。
 - 1図1メッセージにする。要素は、本文で参照するものに絞る。
+- 100%で貼る図は、draw.ioの1単位 = 1ptで設計する。ページを本文領域（既定438 × 600）以内に収め、
+  ラベル・凡例は文字サイズ10にする。超えると`task generate:fig`が警告する。
 
 ## 4. 生成して確認する
 
@@ -39,7 +42,7 @@ task generate:fig path=figures/<図名>/<ソース>
 
 - 出力ファイルが指定の場所にあること。
 - 日本語が欠落・文字化けしていない（SVGは `grep` で文字列を確認し、PNGは開いて目視する）。
-- 掲載先に必要な解像度（PNGは `file` で幅×高さを確認する）。
+- 掲載先に必要な解像度（PNGは `file` で幅×高さを確認する）。100%で貼る図は、寸法の警告が出ていない。
 - 本文のラベル・用語と図の用語が一致している。
 
 ## 5. 完了前の確認

@@ -16,6 +16,7 @@
 | `BIB_DIR` | 共有`*.bib`。`/workspace/papers/bib`へ読み取り専用でマウント | `/Users/me/papers/bib` |
 | `FONTS_DIR` | フォント。`/usr/share/fonts/ms-fonts`へ読み取り専用でマウント | `/Users/me/fonts` |
 | `FIGURES_DIR` | 図の置き場。`/workspace/figures`へ書き込み可でマウント。省略時は`./figures` | `/Users/me/figures` |
+| `FIGURE_MAX_WIDTH`／`FIGURE_MAX_HEIGHT` | draw.ioのPNGを100%で貼ったときの上限（pt）。省略時は438／600 | `438`／`600` |
 | `HOST_UID`／`HOST_GID` | 出力ファイルの所有者。`task`は自動検出する | `501`／`20` |
 
 `main.tex`は`Path=/usr/share/fonts/ms-fonts/`でフォントを参照する。

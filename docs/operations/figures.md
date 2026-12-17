@@ -20,7 +20,11 @@
 
 確認: `drawio --version`と`plantuml -version`が実行できること。
 draw.io Desktop 27.0.2以降はページ番号が1始まり。drafterは自動で切り替える。
-PNG出力はPPTX等に貼る用途を想定し、draw.ioは3倍、PlantUMLは300dpiで書き出す。
+PNG出力はdraw.ioは3倍、PlantUMLは300dpiで書き出す。
+draw.ioのPNGには216dpi（3倍 × 72）の解像度を書き込む。100%で貼るとdraw.ioの1単位が1ptになる。
+draw.ioの文字サイズ（画面上の「pt」）はそのまま紙面のptになるので、100%で使う図はラベルを10にする。
+PNGが`FIGURE_MAX_WIDTH`×`FIGURE_MAX_HEIGHT`（既定438 × 600pt、jlreqのA4本文領域）を超えると警告する。出力は残る。
+PDF出力は1単位 = 0.75ptで、PNGと縮尺が異なる。100%で使う図はPNGで書き出す。
 WSL・Linuxでの動作は未検証。
 
 図の置き場は`.env`の`FIGURES_DIR`で指定する（省略時は`<リポジトリ>/figures`）。

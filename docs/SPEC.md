@@ -235,6 +235,8 @@ Claude 用も `.agents/agents/paper-reviewer.md` に定義し、両方とも依�
   論文別設定はCLI側で解決し、Taskは引数を渡す。
 - ホスト側の`setup`・`create`・`generate`は`drafter`を経由せず、`tools/go-task/<グループ>/`の
   `setup.py`・`create.py`・`generate.py`を`uv run --script`（PEP 723のインライン依存）で直接実行する。
+- `generate.py`はdraw.ioのPNGに216dpiのpHYsを書き込み（1単位 = 1pt）、`FIGURE_MAX_WIDTH`・
+  `FIGURE_MAX_HEIGHT`（既定438・600pt）を超える図を警告する。
   OS判定とOS別処理は`setup.py`に集約する。
 
 ## Testing

@@ -57,6 +57,7 @@ plt.savefig(Path(__file__).with_name("plot.svg"))
 ```
 
 確認事項: Pythonはコードで出力名・形式を決める。依存は必要に応じてPEP 723形式で宣言する。
+Pythonの図はPNGの解像度を書き換えず、寸法の警告も出さない。規約はskill `plot-figure`。
 
 ## Phase 2: 生成
 

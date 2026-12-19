@@ -8,7 +8,7 @@ description: 論文用の概念図をdraw.ioまたはPlantUMLで作成し、`tas
 ソースは `FIGURES_DIR`（`.env`。省略時は `figures/`）の `<図名>/` に置く（既定の `figures/` は `.gitignore` 対象で、コミットされない）。
 出力名はソース内に書き、Taskには入力パスだけを渡す。
 詳細は `docs/operations/figures.md`。
-解析リポジトリのプロットから組む結果図はcompose-figureに従う。
+解析リポジトリのプロットから組む結果図はcompose-figureに従う。Pythonで描く図はplot-figureに従う。
 
 ## 1. 形式を選ぶ
 

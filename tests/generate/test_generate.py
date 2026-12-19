@@ -25,6 +25,8 @@ _spec.loader.exec_module(figures)
 @pytest.fixture(autouse=True)
 def _no_figures_dir(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("FIGURES_DIR", raising=False)
+    monkeypatch.delenv("FIGURE_MAX_WIDTH", raising=False)
+    monkeypatch.delenv("FIGURE_MAX_HEIGHT", raising=False)
 
 
 def fake_plantuml(payload: bytes = b"<svg/>", returncode: int = 0) -> Mock:
@@ -321,3 +323,88 @@ def test_symlink_out_of_figures_dir_is_rejected(
     with pytest.raises(click.ClickException, match="under"):
         figures.render(None, source, tmp_path)
     assert not (outside / "escape.svg").exists()
+
+
+def tiny_png(width: int, height: int) -> bytes:
+    """A valid PNG (white, 8-bit grey) of the given pixel size without pHYs."""
+
+    def chunk(kind: bytes, body: bytes) -> bytes:
+        return (
+            len(body).to_bytes(4, "big") + kind + body + zlib.crc32(kind + body).to_bytes(4, "big")
+        )
+
+    ihdr = width.to_bytes(4, "big") + height.to_bytes(4, "big") + bytes([8, 0, 0, 0, 0])
+    raw = b"".join(b"\x00" + b"\xff" * width for _ in range(height))
+    return (
+        b"\x89PNG\r\n\x1a\n"
+        + chunk(b"IHDR", ihdr)
+        + chunk(b"IDAT", zlib.compress(raw))
+        + chunk(b"IEND", b"")
+    )
+
+
+def drawio_png(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, width: int, height: int
+) -> tuple[Path, Path]:
+    directory = tmp_path / "figures"
+    directory.mkdir(exist_ok=True)
+    source = directory / "plot.drawio"
+    source.write_text(
+        '<mxfile><diagram><mxGraphModel><root><mxCell id="0" output="plot.png"/>'
+        "</root></mxGraphModel></diagram></mxfile>"
+    )
+    output = directory / "plot.png"
+
+    def run(command: list[str], **_kwargs: object) -> Mock:
+        Path(command[command.index("--output") + 1]).write_bytes(tiny_png(width, height))
+        return Mock(returncode=0)
+
+    command = Mock(side_effect=run)
+    monkeypatch.setattr(subprocess, "run", command)
+    monkeypatch.setattr(figures, "drawio_page_base", lambda: 1)
+    return source, output
+
+
+def test_drawio_png_prints_one_unit_as_one_point(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source, output = drawio_png(tmp_path, monkeypatch, 300, 150)
+    figures.render(None, source, tmp_path)
+    chunks = dict(figures.png_chunks(output.read_bytes()))
+    per_metre_x, per_metre_y, unit = (
+        int.from_bytes(chunks[b"pHYs"][:4], "big"),
+        int.from_bytes(chunks[b"pHYs"][4:8], "big"),
+        chunks[b"pHYs"][8],
+    )
+    assert unit == 1 and per_metre_x == per_metre_y == round(216 / 0.0254)
+    assert int.from_bytes(chunks[b"IHDR"][:4], "big") == 300
+    assert "Warning" not in capsys.readouterr().err
+
+
+def test_drawio_png_warns_when_larger_than_text_area(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source, output = drawio_png(tmp_path, monkeypatch, 1500, 300)  # 500 x 100 pt
+    figures.render(None, source, tmp_path)
+    err = capsys.readouterr().err
+    assert "plot.png is 500 x 100 pt" in err and "438 x 600 pt" in err
+    assert output.exists()
+
+
+def test_drawio_png_size_limit_from_env(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setenv("FIGURE_MAX_WIDTH", "520")
+    monkeypatch.setenv("FIGURE_MAX_HEIGHT", "90")
+    source, _ = drawio_png(tmp_path, monkeypatch, 1500, 300)  # 500 x 100 pt
+    figures.render(None, source, tmp_path)
+    assert "larger than 520 x 90 pt" in capsys.readouterr().err
+
+
+def test_drawio_png_size_limit_must_be_a_number(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("FIGURE_MAX_WIDTH", "wide")
+    source, _ = drawio_png(tmp_path, monkeypatch, 30, 30)
+    with pytest.raises(click.ClickException, match="FIGURE_MAX_WIDTH"):
+        figures.render(None, source, tmp_path)

@@ -26,6 +26,8 @@ task create:paper paper='日本語の 論文名'
 `sections/*.tex`を編集する。共有文献は`BIB_DIR`の`*.bib`を参照する。
 図は[図の生成](figures.md)で`FIGURES_DIR`（既定は`figures/`）へ出力し、`\includegraphics`で参照する。
 概念図（draw.io／PlantUML）の作成手順はskill `draw-diagram`にある。
+解析リポジトリのプロットから組む結果図の規約はskill `compose-figure`にある。
+Pythonで描く図（Blackman図など）の規約はskill `plot-figure`にある。
 
 ### STEP 2: lintを実行する
 

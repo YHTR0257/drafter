@@ -10,6 +10,7 @@ from __future__ import annotations
 import base64
 import os
 import re
+import struct
 import subprocess
 import tempfile
 import unicodedata
@@ -50,6 +51,60 @@ def output_path(source: Path, name: str, figures: Path) -> Path:
         raise click.ClickException(f"output must be an SVG, PNG or PDF path under {figures}.")
     output.parent.mkdir(parents=True, exist_ok=True)
     return output
+
+
+DRAWIO_PNG_SCALE = 3
+DRAWIO_PNG_DPI = 72 * DRAWIO_PNG_SCALE  # one draw.io unit prints as 1 pt at 100%
+DEFAULT_MAX_SIZE = {"FIGURE_MAX_WIDTH": 438.0, "FIGURE_MAX_HEIGHT": 600.0}  # pt, jlreq A4 text area
+
+
+def png_chunks(data: bytes) -> list[tuple[bytes, bytes]]:
+    if data[:8] != b"\x89PNG\r\n\x1a\n":
+        raise click.ClickException("Not a PNG file.")
+    chunks, index = [], 8
+    while index < len(data):
+        (length,) = struct.unpack(">I", data[index : index + 4])
+        chunks.append((data[index + 4 : index + 8], data[index + 8 : index + 8 + length]))
+        index += 12 + length
+    return chunks
+
+
+def set_png_dpi(path: Path, dpi: int) -> tuple[int, int]:
+    """Write a pHYs chunk so the PNG has a print size; return its pixel size."""
+    chunks = [(kind, body) for kind, body in png_chunks(path.read_bytes()) if kind != b"pHYs"]
+    width, height = struct.unpack(">II", chunks[0][1][:8])
+    per_metre = round(dpi / 0.0254)
+    chunks.insert(1, (b"pHYs", struct.pack(">IIB", per_metre, per_metre, 1)))
+    output = b"\x89PNG\r\n\x1a\n" + b"".join(
+        struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))
+        for kind, body in chunks
+    )
+    path.write_bytes(output)
+    return width, height
+
+
+def max_print_size() -> tuple[float, float]:
+    values = []
+    for key, default in DEFAULT_MAX_SIZE.items():
+        raw = os.environ.get(key, "").strip()
+        try:
+            values.append(float(raw) if raw else default)
+        except ValueError as exc:
+            raise click.ClickException(f"{key} must be a number in pt.") from exc
+    return values[0], values[1]
+
+
+def finish_drawio_png(path: Path) -> None:
+    width, height = set_png_dpi(path, DRAWIO_PNG_DPI)
+    size = (width * 72 / DRAWIO_PNG_DPI, height * 72 / DRAWIO_PNG_DPI)
+    limit = max_print_size()
+    if size[0] > limit[0] or size[1] > limit[1]:
+        click.echo(
+            f"Warning: {path.name} is {size[0]:.0f} x {size[1]:.0f} pt at 100%, "
+            f"larger than {limit[0]:.0f} x {limit[1]:.0f} pt "
+            "(FIGURE_MAX_WIDTH / FIGURE_MAX_HEIGHT).",
+            err=True,
+        )
 
 
 def drawio_page_base() -> int:
@@ -132,6 +187,7 @@ def render(mode: str | None, path: Path, root: Path) -> None:
     if source.suffix.lower() not in expected[mode]:
         raise click.ClickException(f"Source extension does not match mode {mode}.")
     commands: list[list[str]] = []
+    pngs: list[Path] = []
     if mode == "python":
         commands.append(["uv", "run", "--script", str(source)])
     elif mode in {"mermaid", "plantuml"}:
@@ -187,7 +243,8 @@ def render(mode: str | None, path: Path, root: Path) -> None:
                     str(source),
                 ]
                 if output.suffix.lower() == ".png":
-                    command.extend(["--scale", "3"])
+                    command.extend(["--scale", str(DRAWIO_PNG_SCALE)])
+                    pngs.append(output)
                 if output.suffix.lower() == ".svg":
                     command.extend(["--svg-theme", "light", "--embed-svg-fonts", "false"])
                 commands.append(command)
@@ -202,6 +259,8 @@ def render(mode: str | None, path: Path, root: Path) -> None:
             raise missing_tool_error(exc, command[0]) from exc
         if result.returncode:
             raise click.exceptions.Exit(result.returncode)
+    for png in pngs:
+        finish_drawio_png(png)
 
 
 @click.command()

@@ -1,0 +1,11 @@
+{
+  "font_latin": "Arial",
+  "font_japanese": "Meiryo",
+  "size_label": 12,
+  "size_small": 12,
+  "page_width": 434,
+  "page_max_height": 600,
+  "line_width": 0.75,
+  "color": "#000000",
+  "image_scale": 4
+}

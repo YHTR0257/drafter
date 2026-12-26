@@ -5,7 +5,12 @@ formatter/pipeline.py のミラーテスト。
 
 from pathlib import Path
 
-from drafter.formatter.pipeline import _apply_formatting, format_file
+from drafter.formatter.pipeline import (
+    MAX_LINE_LENGTH,
+    _apply_formatting,
+    find_long_lines,
+    format_file,
+)
 
 # ---------------------------------------------------------------------------
 # _apply_formatting (内部関数)
@@ -212,3 +217,52 @@ class TestFormatInputTree:
         assert changed == 2
         assert main.read_text(encoding="utf-8") == "\\input{sections/method}\nルート, 本文\n"
         assert part.read_text(encoding="utf-8") == "子, 本文\n"
+
+
+# ---------------------------------------------------------------------------
+# 行長の折り返し
+# ---------------------------------------------------------------------------
+
+
+class TestWrapLongLines:
+    def test_short_line_unchanged(self) -> None:
+        text = "あ" * MAX_LINE_LENGTH + "\n"
+        assert _apply_formatting(text) == text
+
+    def test_breaks_at_sentence_end_before_comma(self) -> None:
+        text = "あ" * 40 + ". " + "い" * 40 + ", " + "う" * 40 + ".\n"
+        assert _apply_formatting(text) == ("あ" * 40 + ".\n" + "い" * 40 + ", " + "う" * 40 + ".\n")
+
+    def test_keeps_indent_and_is_idempotent(self) -> None:
+        text = "  " + "word " * 50 + "end\n"
+        result = _apply_formatting(text)
+        assert all(
+            line.startswith("  ") and len(line) <= MAX_LINE_LENGTH for line in result.splitlines()
+        )
+        assert result.split() == text.split()
+        assert _apply_formatting(result) == result
+
+    def test_does_not_break_after_cjk_character(self) -> None:
+        # LuaTeX-ja drops a newline after a CJK character, so the space would vanish.
+        text = "あ" * 60 + " Crystal" + "い" * 60 + "\n"
+        assert _apply_formatting(text) == text
+
+    def test_does_not_break_inside_math_or_reference(self) -> None:
+        text = "あ" * 90 + "$a + b$\\cite{key a, key b}" + "い" * 20 + "\n"
+        assert _apply_formatting(text) == text
+
+    def test_comment_and_verbatim_unchanged(self) -> None:
+        comment = "text " * 10 + "% " + "note " * 30 + "end\n"
+        verbatim = "\\begin{verbatim}\n" + "code " * 30 + "end\n" + "\\end{verbatim}\n"
+        assert _apply_formatting(comment) == comment
+        assert _apply_formatting(verbatim) == verbatim
+
+    def test_escaped_percent_is_wrapped(self) -> None:
+        text = "5\\% " + "word " * 40 + "end\n"
+        assert max(map(len, _apply_formatting(text).splitlines())) <= MAX_LINE_LENGTH
+
+    def test_find_long_lines_follows_input(self, tmp_path: Path) -> None:
+        (tmp_path / "main.tex").write_text("\\input{sub}\n", encoding="utf-8")
+        sub = tmp_path / "sub.tex"
+        sub.write_text("ok\n" + "あ" * 120 + "\n", encoding="utf-8")
+        assert find_long_lines(tmp_path / "main.tex") == [(sub, 2, 120)]

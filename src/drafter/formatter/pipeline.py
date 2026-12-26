@@ -32,6 +32,17 @@ _COMPAT_KANJI_RE = re.compile("|".join(map(re.escape, _COMPAT_KANJI_MAP)))
 # Full-width space (U+3000) is removed entirely.
 _FULLWIDTH_SPACE_RE = re.compile("　")
 
+# Maximum characters per source line; same value as max_line_length in .editorconfig.
+MAX_LINE_LENGTH = 100
+
+# Environments whose line breaks are printed as they are.
+_LITERAL_ENV_RE = re.compile(
+    r"\\begin\{(verbatim\*?|Verbatim|lstlisting|minted|comment)\}.*?\\end\{\1\}", re.DOTALL
+)
+# An unescaped comment sign, or inline verbatim whose delimiter is arbitrary.
+_UNWRAPPABLE_RE = re.compile(r"(?<!\\)(?:\\\\)*%|\\(?:verb|lstinline|mintinline)\b")
+_INLINE_MATH_RE = re.compile(r"(?<!\\)\$[^$]*(?<!\\)\$")
+
 # A comma/period immediately followed by a non-space character.
 _PUNCT_SPACE_RE = re.compile(r"[,.](?=\S)")
 
@@ -172,6 +183,72 @@ def _space_after_punct(text: str) -> str:
     return _PUNCT_SPACE_RE.sub(repl, text)
 
 
+def _break_position(line: str, protected: list[tuple[int, int]]) -> int | None:
+    r"""Return the index of the space to replace with a newline, or None.
+
+    Only spaces that both LuaTeX-ja and Pandoc treat the same as a newline
+    qualify. A newline after a CJK character is dropped by LuaTeX-ja, and one
+    between CJK characters becomes a space in Pandoc, so neither is a candidate.
+    A sentence end is preferred over a comma, and a comma over any other space.
+    """
+    indent = len(line) - len(line.lstrip())
+    best: dict[str, int] = {}
+    for index in range(indent + 1, min(len(line), MAX_LINE_LENGTH + 1)):
+        before = line[index - 1]
+        if line[index] != " " or before in " \\" or _is_cjk(before):
+            continue
+        if any(start <= index <= end for start, end in protected):
+            continue
+        best[before if before in ".," else " "] = index
+    return best.get(".", best.get(",", best.get(" ")))
+
+
+def _wrap_line(line: str) -> list[str]:
+    """Split a line so that each part fits MAX_LINE_LENGTH where a break is safe."""
+    indent = line[: len(line) - len(line.lstrip())]
+    parts: list[str] = []
+    while len(line) > MAX_LINE_LENGTH:
+        protected = _verbatim_arg_spans(line)
+        protected += [m.span() for m in _INLINE_MATH_RE.finditer(line)]
+        position = _break_position(line, protected)
+        if position is None:
+            break
+        parts.append(line[:position])
+        line = indent + line[position:].lstrip()
+    return [*parts, line]
+
+
+def _literal_line_numbers(text: str) -> set[int]:
+    """Return 0-based numbers of the lines inside literal environments."""
+    numbers: set[int] = set()
+    for match in _LITERAL_ENV_RE.finditer(text):
+        first = text.count("\n", 0, match.start())
+        numbers.update(range(first, first + match.group(0).count("\n") + 1))
+    return numbers
+
+
+def _wrap_long_lines(text: str) -> str:
+    """Wrap lines longer than MAX_LINE_LENGTH without changing the output."""
+    literal = _literal_line_numbers(text)
+    wrapped: list[str] = []
+    for number, line in enumerate(text.split("\n")):
+        if number in literal or _UNWRAPPABLE_RE.search(line):
+            wrapped.append(line)
+        else:
+            wrapped.extend(_wrap_line(line))
+    return "\n".join(wrapped)
+
+
+def find_long_lines(root_path: Path) -> list[tuple[Path, int, int]]:
+    r"""Return (file, line number, length) of over-long lines in the \input tree."""
+    return [
+        (path, number, len(line))
+        for path in _collect_input_files(root_path)
+        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1)
+        if len(line) > MAX_LINE_LENGTH
+    ]
+
+
 def format_file(path: Path) -> bool:
     """Format a .tex file and return True when it changed."""
     original = path.read_text(encoding="utf-8")
@@ -205,7 +282,7 @@ def _apply_formatting(content: str) -> str:
         joined += "\n"
 
     joined = _MULTI_BLANK_RE.sub("\n\n", joined)
-    return joined
+    return _wrap_long_lines(joined)
 
 
 def _collect_input_files(root_path: Path) -> list[Path]:

@@ -31,6 +31,8 @@ description: 論文用の概念図をdraw.ioまたはPlantUMLで作成し、`tas
   - draw.io: ページの空白をクリックし、Edit Dataで `output` を追加する。複数ページは各ページに別名を指定する。
 - 日本語を含む図は、フォントを指定する（PlantUMLは `skinparam defaultFontName "Hiragino Sans"` など、環境にあるフォント）。
 - 1図1メッセージにする。要素は、本文で参照するものに絞る。
+- 解析の全体像は、手順のflowchartではなく四角で囲んだ区画で示す。比べる系をスイムレーン状に並べ、
+  共通の手順と評価指標へ合流させる。個々の計算手順はflowchartにする。
 - 100%で貼る図は、draw.ioの1単位 = 1ptで設計する。ページを本文領域（既定438 × 600）以内に収め、
   ラベル・凡例は文字サイズ10にする。超えると`task generate:fig`が警告する。
 

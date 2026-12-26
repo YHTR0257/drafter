@@ -12,6 +12,8 @@ in this repository. `CLAUDE.md` is a symlink to this file; edit `AGENTS.md`.
 論文本文は必ず [.agents/skills/write-paper/SKILL.md](.agents/skills/write-paper/SKILL.md)
 に従い、節（`\section`）ごとに別の `paper-writer` sub-agentへ委譲する。
 配下の項（`\subsection`）は同じ担当が執筆する。親は構成管理と統合・整合性確認を担う。
+論文の構成・定義・図表の共通ルールは
+[.agents/rules/paper-writing.md](.agents/rules/paper-writing.md) に従う。
 Codex は `gpt-6.2-sol`／`medium`、Claude は `sonnet`／`medium` を使う。
 
 ## Commands

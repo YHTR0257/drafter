@@ -157,6 +157,7 @@ Word の文書プロパティは作成者「drafter」だけに置き換え、PP
 | `AGENTS.md` | `CLAUDE.md` -> `AGENTS.md` | 正本を直接参照 |
 | `.agents/skills/` | `.claude/skills` -> `../.agents/skills` | 正本を直接参照 |
 | `.agents/agents/` | `.claude/agents` -> `../.agents/agents` | 共有不可（下記） |
+| `.agents/rules/` | `.claude/rules` -> `../.agents/rules`（自動で読み込む） | `AGENTS.md` から参照 |
 
 - カスタムエージェント定義は共有できない。Claude Code は Markdown + YAML frontmatter
   （`.claude/agents/*.md`）、Codex は TOML（`.codex/agents/*.toml`）で形式が異なる。
@@ -186,7 +187,7 @@ Codex 用は [.codex/agents/paper-writer.toml](../.codex/agents/paper-writer.tom
 
 #### 論点別の論文レビュー
 
-`.agents/skills/review-paper/SKILL.md` は、指定項目の専門的妥当性、記述の齟齬、冗長表現を
+`.agents/skills/review-paper/SKILL.md` は、指定項目の専門的妥当性、記述の齟齬、冗長表現、言い換えの重複、図表を
 読み取り専用で確認する。箇所・根拠・重要度・最小限の修正案を示し、資料不足は判断保留にする。
 既存の `task review`（セクション構造に基づくAIレビュー）とは独立して使う。
 `verify-equation` は導出・次元・規約・適用条件を、`verify-citation` は原稿の主張を
